@@ -542,6 +542,65 @@ export function criarBackendDemo() {
       ouvintes.add(o);
       return () => ouvintes.delete(o);
     },
+    // Simula a Edge Function "cobranca" (gateway Asaas): nada sai do navegador.
+    async funcao(nome, corpo = {}) {
+      await espera();
+      if (nome !== "cobranca") erro("Função indisponível no modo demonstração.");
+      const fatura = (id) => tab("faturas").find((f) => f.id === id) || erro("Fatura não encontrada.");
+      const acao = corpo.acao;
+      if (acao === "status") return { configurado: true, ambiente: "demonstração", gateway: "asaas", simulado: true };
+      if (acao === "emitir" || acao === "ciclo_mensal") {
+        if (acao === "ciclo_mensal") rpcs.gerar_faturas({ p_competencia: corpo.competencia });
+        let alvo = tab("faturas").filter((f) => ["aberta", "vencida"].includes(f.status) && !f.gateway_id);
+        if (corpo.fatura_ids?.length) alvo = alvo.filter((f) => corpo.fatura_ids.includes(f.id));
+        else if (corpo.competencia) alvo = alvo.filter((f) => f.competencia === corpo.competencia);
+        const erros = [];
+        let emitidas = 0;
+        for (const f of alvo) {
+          const a = tab("assinaturas").find((x) => x.condominio_id === f.condominio_id);
+          const c = tab("condominios").find((x) => x.id === f.condominio_id);
+          const doc = (a?.documento || "").replace(/\D/g, "");
+          if (doc.length !== 11 && doc.length !== 14) {
+            erros.push({ id: f.id, ok: false, erro: `Cadastre o CNPJ do condomínio "${c?.nome}" (Clientes → Assinatura) antes de emitir a cobrança.` });
+            continue;
+          }
+          a.gateway_cliente_id ||= `cus_demo_${uid().slice(0, 6)}`;
+          const id = `pay_demo_${uid().slice(0, 8)}`;
+          Object.assign(f, {
+            gateway: "asaas", gateway_id: id, link_pagamento: null, boleto_url: null,
+            pix_copia_cola: `00020126580014br.gov.bcb.pix0136${id}-demonstracao5204000053039865406${Number(f.valor).toFixed(2)}5802BR6009SAO PAULO6304DEMO`,
+          });
+          emitidas++;
+        }
+        salvar("faturas");
+        return { emitidas, erros, simulado: true };
+      }
+      if (acao === "consultar") {
+        const f = fatura(corpo.fatura_id);
+        return { ok: true, situacao_gateway: f.status === "paga" ? "RECEIVED" : f.status === "vencida" ? "OVERDUE" : "PENDING", mudou: false, status: f.status };
+      }
+      if (acao === "cancelar") {
+        const f = fatura(corpo.fatura_id);
+        if (f.status === "paga") erro("Fatura já paga: faça o estorno pelo painel do Asaas.");
+        f.status = "cancelada";
+        salvar("faturas");
+        return { ok: true };
+      }
+      if (acao === "simular_pagamento") {
+        // O que o webhook do Asaas faria ao confirmar o pagamento
+        const f = fatura(corpo.fatura_id);
+        if (!f.gateway_id) erro("Emita a cobrança antes de simular o pagamento.");
+        if (f.status !== "paga") {
+          const a = tab("assinaturas").find((x) => x.condominio_id === f.condominio_id);
+          if (a && ["inadimplente", "suspensa"].includes(a.status) && !tab("faturas").some((x) => x.condominio_id === f.condominio_id && x.status === "vencida" && x.id !== f.id)) a.status = "ativa";
+          Object.assign(f, { status: "paga", pago_em: agora(), forma_pagamento: corpo.forma || "PIX", valor_pago: Number(f.valor) });
+          salvar("faturas");
+          salvar("assinaturas");
+        }
+        return { ok: true, status: "paga" };
+      }
+      erro("Ação desconhecida.");
+    },
     async notificarWhatsApp({ tipo, id }) {
       // Simula o que a Edge Function faria: registra um envio por destinatário.
       await espera();

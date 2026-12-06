@@ -98,6 +98,7 @@ code { background: #eef2f1; padding: 1px 5px; border-radius: 4px; }
 .alerta { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border-radius: 10px; font-size: .88rem; margin: 10px 0; line-height: 1.45; }
 .alerta > svg { flex-shrink: 0; margin-top: 2px; }
 .alerta-info { background: #eef6ff; color: #1e3a5f; }
+.alerta-aviso { background: #fff7e0; color: #6b4e00; }
 .alerta-erro { background: #fdecea; color: var(--perigo); }
 .alerta .link { margin-left: auto; }
 .abas { display: flex; gap: 4px; border-bottom: 1px solid var(--borda); margin-bottom: 16px; overflow-x: auto; scrollbar-width: none; }
@@ -438,3 +439,4 @@ code { background: #eef2f1; padding: 1px 5px; border-radius: 4px; }
 .kanban-cartao small { color: var(--suave); font-size: .78rem; display: flex; gap: 4px; align-items: center; }
 .kanban-cartao small.atrasado { color: var(--perigo); font-weight: 700; }
 .confirmar-texto { font-size: 16px; line-height: 1.5; margin: 4px 0 8px; }
+.texto-copiar { width: 100%; font: 13px/1.4 ui-monospace, monospace; word-break: break-all; }

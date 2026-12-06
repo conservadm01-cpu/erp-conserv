@@ -276,7 +276,8 @@ create table if not exists assinaturas (
   responsavel_nome text,
   responsavel_email text,
   responsavel_telefone text,
-  documento text,                                   -- CNPJ do condomínio
+  documento text,                                   -- CNPJ do condomínio (obrigatório para emitir cobrança)
+  gateway_cliente_id text,                          -- id do cliente no gateway de pagamento (Asaas: cus_…)
   origem text,                                      -- site, indicação, administradora parceira…
   observacoes text,
   criado_em timestamptz not null default now(),
@@ -290,13 +291,27 @@ create table if not exists faturas (
   competencia date not null,                        -- 1º dia do mês de referência
   valor numeric(10, 2) not null,
   vencimento date not null,
-  status text not null default 'aberta' check (status in ('aberta', 'paga', 'vencida', 'cancelada')),
+  status text not null default 'aberta' check (status in ('aberta', 'paga', 'vencida', 'cancelada', 'estornada')),
   pago_em timestamptz,
   forma_pagamento text,
-  link_pagamento text,                              -- boleto/PIX gerado no gateway
+  valor_pago numeric(10, 2),
+  link_pagamento text,                              -- página de pagamento (boleto, PIX ou cartão)
+  gateway text,                                     -- 'asaas' quando emitida pelo gateway
+  gateway_id text unique,                           -- id da cobrança no gateway (Asaas: pay_…)
+  boleto_url text,
+  pix_copia_cola text,
   observacao text,
   criado_em timestamptz not null default now(),
   unique (condominio_id, competencia)
+);
+
+-- Avisos recebidos do gateway (webhook). A chave impede processar o mesmo evento duas vezes.
+create table if not exists gateway_eventos (
+  id text primary key,
+  evento text not null,
+  gateway_id text,
+  payload jsonb,
+  recebido_em timestamptz not null default now()
 );
 
 create table if not exists admins_plataforma (
@@ -975,6 +990,18 @@ alter table assinaturas enable row level security;
 alter table faturas enable row level security;
 alter table admins_plataforma enable row level security;
 alter table leads enable row level security;
+alter table gateway_eventos enable row level security;
+
+-- Bancos criados antes da integração com o gateway: acrescenta o que faltar.
+alter table assinaturas add column if not exists gateway_cliente_id text;
+alter table faturas add column if not exists valor_pago numeric(10, 2);
+alter table faturas add column if not exists gateway text;
+alter table faturas add column if not exists gateway_id text unique;
+alter table faturas add column if not exists boleto_url text;
+alter table faturas add column if not exists pix_copia_cola text;
+alter table faturas drop constraint if exists faturas_status_check;
+alter table faturas add constraint faturas_status_check
+  check (status in ('aberta', 'paga', 'vencida', 'cancelada', 'estornada'));
 
 create policy "planos são públicos" on planos for select to anon, authenticated using (true);
 create policy "dono edita planos" on planos for all to authenticated using (sou_admin_dono()) with check (sou_admin_dono());
@@ -982,6 +1009,8 @@ create policy "dono edita planos" on planos for all to authenticated using (sou_
 create policy "ver assinatura" on assinaturas for select to authenticated using (sou_admin() or sou_gestor_conta(condominio_id));
 create policy "admin gerencia assinaturas" on assinaturas for all to authenticated using (sou_admin()) with check (sou_admin());
 
+drop policy if exists "admin vê eventos do gateway" on gateway_eventos;
+create policy "admin vê eventos do gateway" on gateway_eventos for select to authenticated using (sou_admin());
 create policy "ver faturas" on faturas for select to authenticated using (sou_admin() or sou_gestor_conta(condominio_id));
 create policy "admin gerencia faturas" on faturas for all to authenticated using (sou_admin()) with check (sou_admin());
 

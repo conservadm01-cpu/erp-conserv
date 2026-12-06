@@ -105,6 +105,16 @@ export function criarBackendSupabase(url, chave) {
         .subscribe();
       return () => sb.removeChannel(canal);
     },
+    // Chama uma Edge Function (ex.: "cobranca") e traz a mensagem de erro dela.
+    async funcao(nome, corpo) {
+      const { data, error } = await sb.functions.invoke(nome, { body: corpo });
+      if (error) {
+        let msg = error.message;
+        try { const d = await error.context?.json(); if (d?.erro) msg = d.erro; } catch {}
+        throw new Error(msg);
+      }
+      return data;
+    },
     async notificarWhatsApp(payload) {
       const { data, error } = await sb.functions.invoke("whatsapp-notify", { body: payload });
       if (error) throw error;

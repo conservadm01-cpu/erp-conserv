@@ -271,9 +271,8 @@ select cron.schedule('inadimplencia-diaria', '0 7 * * *',
 > pg_cron (sem usuário logado) elas rodam como `postgres`; como o
 > `revoke ... from public` impede chamadas anônimas pela API, isso é seguro.
 
-O link de boleto/PIX de cada fatura é preenchido à mão por enquanto. Para
-cobrança automática, integre um gateway — veja
-[`docs/plano-de-vendas.md`](docs/plano-de-vendas.md#9-cobrança).
+Com o gateway configurado (próxima seção), a geração e a emissão das
+cobranças podem ser feitas juntas pelo agendamento mensal da seção 6.6.
 
 ### 6.5 Página pública e WhatsApp de vendas
 
@@ -288,6 +287,85 @@ VITE_WHATSAPP_VENDAS=5511999999999
 Ele é usado nos botões "Falar com vendas" e quando um síndico pede para
 contratar.
 
+### 6.6 Cobrança automática (gateway Asaas)
+
+O app emite a cobrança de cada fatura no **Asaas**: o síndico paga por
+**boleto, PIX ou cartão** numa página do Asaas, e quando o pagamento é
+confirmado o Asaas avisa o app (webhook), que **dá baixa na fatura sozinho**.
+Uma assinatura inadimplente ou suspensa **volta a ficar ativa**.
+
+| Onde | O que aparece |
+|---|---|
+| *Administração → Financeiro* | "Emitir cobranças" (todas as faturas em aberto do mês), e em cada fatura: **Cobrar**, abrir a página de pagamento, copiar o PIX, consultar a situação no Asaas, cancelar a cobrança |
+| *Gestão → Plano e assinatura* (síndico) | Botões **Pagar** (página do Asaas) e **PIX** (copia e cola) |
+| Modo demonstração | Tudo simulado no navegador, com o botão **Simular pagamento** |
+
+**Peças:**
+
+- `supabase/functions/cobranca`: emite, consulta e cancela cobranças, e faz o ciclo mensal. Só admins da plataforma ou o agendamento podem usá-la. A chave do Asaas fica no servidor.
+- `supabase/functions/cobranca-webhook`: recebe os avisos do Asaas.
+  - Confere o token do aviso.
+  - **Confirma a situação consultando a API do Asaas**, em vez de confiar no corpo do aviso.
+  - Ignora avisos repetidos ou fora de ordem: um "vencido" atrasado não desfaz um pagamento.
+- `supabase/functions/_shared/asaas.ts`: o cliente da API, com testes em `asaas_test.ts`.
+
+#### Passo a passo
+
+1. **Crie a conta** em [asaas.com](https://www.asaas.com). Para testar sem dinheiro de verdade, use o **sandbox** ([sandbox.asaas.com](https://sandbox.asaas.com)). Sandbox e produção têm contas e chaves separadas.
+2. **Gere a chave de API** em *Integrações → Chaves de API*. Ela começa com `$aact_hmlg_` no sandbox e `$aact_prod_` em produção.
+3. **Guarde os secrets no Supabase.** O webhook token pode ser qualquer texto aleatório de 32 caracteres ou mais, diferente da chave de API:
+   ```bash
+   supabase secrets set ASAAS_API_KEY='$aact_hmlg_...' ASAAS_AMBIENTE=sandbox \
+     ASAAS_WEBHOOK_TOKEN="$(openssl rand -hex 24)" COBRANCA_CRON_TOKEN="$(openssl rand -hex 24)"
+   # opcionais: multa (%) e juros ao mês (%) em atraso; "nao" para o Asaas não enviar e-mail/SMS ao cliente
+   supabase secrets set ASAAS_MULTA=2 ASAAS_JUROS=1 ASAAS_NOTIFICACOES=sim
+   ```
+   Use aspas simples na chave: o `$` faz parte dela.
+4. **Publique as funções:**
+   ```bash
+   supabase functions deploy cobranca
+   supabase functions deploy cobranca-webhook --no-verify-jwt
+   ```
+5. **Cadastre o webhook no Asaas** em *Integrações → Webhooks → Cobranças*:
+   - URL: `https://SEU-PROJETO.supabase.co/functions/v1/cobranca-webhook`
+   - Token de autenticação: o mesmo valor de `ASAAS_WEBHOOK_TOKEN`
+   - Eventos: todos os de cobrança (`PAYMENT_*`)
+   - Fila ativada
+6. **Cadastre o CNPJ de cada condomínio** em *Clientes → Assinatura*. O Asaas exige CNPJ (ou CPF) para emitir a cobrança. Sem ele, o app avisa qual cliente falta cadastrar.
+7. **Teste no sandbox:** gere as faturas do mês e clique em **Emitir cobranças**. No painel do sandbox do Asaas, marque a cobrança como recebida. A fatura deve aparecer como **paga** no app em alguns segundos.
+8. **Vá para produção:** troque `ASAAS_API_KEY` pela chave de produção, defina `ASAAS_AMBIENTE=producao` e cadastre o webhook também na conta de produção.
+
+#### Automatizar o mês
+
+Com as extensões **pg_cron** e **pg_net** ativas (Database → Extensions),
+guarde o `COBRANCA_CRON_TOKEN` no Vault e agende:
+
+```sql
+select vault.create_secret('o-mesmo-valor-do-COBRANCA_CRON_TOKEN', 'cobranca_cron_token');
+
+-- dia 1, 9h (UTC): gera as faturas do mês e emite as cobranças
+select cron.schedule('cobranca-mensal', '0 9 1 * *', $$
+  select net.http_post(
+    url     := 'https://SEU-PROJETO.supabase.co/functions/v1/cobranca',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer SUA_ANON_KEY',
+      'x-cron-token', (select decrypted_secret from vault.decrypted_secrets where name = 'cobranca_cron_token')),
+    body    := '{"acao":"ciclo_mensal"}'::jsonb);
+$$);
+-- todo dia: marca inadimplentes (fatura vencida há mais de 5 dias)
+select cron.schedule('inadimplencia-diaria', '0 10 * * *', $$ select atualizar_inadimplencia() $$);
+```
+
+Com isso, o agendamento `faturas-mensais` da seção 6.4 deixa de ser necessário.
+Se o seu projeto usa as chaves novas do Supabase (`sb_publishable_…`), o
+cabeçalho `Authorization` acima não passa pela verificação de JWT: publique
+`cobranca` com `--no-verify-jwt`. É seguro, porque a função confere por
+conta própria quem está chamando: um admin logado ou o `x-cron-token`.
+
+- **Notas fiscais e avisos ao cliente:** o próprio Asaas pode emitir a nota fiscal de serviço e enviar lembretes por e-mail, SMS ou WhatsApp. Configure isso no painel do Asaas.
+- **Banco que já existia antes desta versão:** rode `supabase/migracoes/2026-12-gateway-pagamento.sql` no SQL Editor. Ele acrescenta as colunas e a tabela de eventos.
+
 ---
 
 ## 7. Estrutura
@@ -298,7 +376,10 @@ condominio-app/
 │   ├── schema.sql                     ← banco, regras de acesso, gatilhos
 │   └── functions/
 │       ├── whatsapp-notify/index.ts   ← envia avisos ao WhatsApp
-│       └── whatsapp-webhook/index.ts  ← recebe respostas e status de leitura
+│       ├── whatsapp-webhook/index.ts  ← recebe respostas e status de leitura
+│       ├── cobranca/index.ts          ← emite/consulta/cancela cobranças no Asaas
+│       ├── cobranca-webhook/index.ts  ← baixa automática quando o cliente paga
+│       └── _shared/asaas.ts           ← cliente da API do Asaas (+ testes)
 ├── src/
 │   ├── App.jsx                        ← login, menu, navegação por papel
 │   ├── lib/
@@ -322,7 +403,7 @@ condominio-app/
 Do checklist, ainda não implementado nesta primeira versão:
 
 - **Financeiro do condomínio**: boletos/PIX das taxas, inadimplência, prestação de contas mensal.
-- **Cobrança automática da assinatura** via gateway (Asaas, Mercado Pago, Iugu, Stripe) com webhook marcando a fatura como paga.
+- **Assinatura recorrente no cartão** (débito automático mensal no Asaas) e outros gateways (Mercado Pago, Iugu, Stripe) usando o mesmo formato de `_shared/asaas.ts`.
 - **Documentos**: atas, convenção, regimento, AVCB, apólice de seguro, com
   alerta de vencimento.
 - **Portaria**: visitantes pré-autorizados (QR Code), encomendas, livro de ocorrências.

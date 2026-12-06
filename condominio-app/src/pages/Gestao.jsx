@@ -5,7 +5,7 @@ import { useApp } from "../lib/contexto.js";
 import { useLista } from "../lib/hooks.js";
 import { diasAte, fmtData, fmtDataHora, fmtMoeda, fmtWhatsapp, limiteTexto, linkWhatsapp, PAPEIS, statusReal, STATUS_ASSINATURA, WHATSAPP_VENDAS } from "../lib/util.js";
 import { CartoesPlanos, usePlanos } from "./Planos.jsx";
-import { Abas, Avatar, Botao, Cabecalho, Campo, Modal, Selo, Vazio, useAcao, useAviso, confirmar } from "../components/ui.jsx";
+import { Abas, Avatar, Botao, BotaoCopiar, Cabecalho, Campo, Modal, Selo, Vazio, useAcao, useAviso, confirmar } from "../components/ui.jsx";
 
 export default function Gestao() {
   const { membros } = useApp();
@@ -296,8 +296,11 @@ export function Assinatura() {
                     <td>{new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric" }).format(new Date(`${f.competencia}T12:00`))}</td>
                     <td>{fmtMoeda(f.valor)}</td>
                     <td>vence {fmtData(`${f.vencimento}T12:00`)}</td>
-                    <td><Selo cor={{ paga: "verde", vencida: "vermelho", aberta: "azul" }[f.status] || "cinza"}>{f.status}</Selo></td>
-                    <td>{f.link_pagamento && f.status !== "paga" && <a className="btn btn-primario" href={f.link_pagamento} target="_blank" rel="noreferrer">Pagar</a>}</td>
+                    <td><Selo cor={{ paga: "verde", vencida: "vermelho", aberta: "azul", estornada: "roxo" }[f.status] || "cinza"}>{f.status}</Selo>{f.status === "paga" && f.forma_pagamento && <small className="sub">{f.forma_pagamento}</small>}</td>
+                    <td className="acoes-celula">
+                      {["aberta", "vencida"].includes(f.status) && f.link_pagamento && <a className="btn btn-primario" href={f.link_pagamento} target="_blank" rel="noreferrer" title="Boleto, PIX ou cartão">Pagar</a>}
+                      {["aberta", "vencida"].includes(f.status) && f.pix_copia_cola && <BotaoCopiar texto={f.pix_copia_cola} rotulo="PIX" icone={Copy} titulo="PIX copia e cola" aviso="Código PIX copiado. Cole no app do seu banco." />}
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -326,34 +326,36 @@ O objetivo é que, **em 7 dias, mais de 50% das unidades tenham entrado**. Condo
 
 ## 9. Cobrança
 
-### Hoje (manual, já funciona no app)
+### Como funciona (já integrado ao app, com o Asaas)
 
-1. *Financeiro → Gerar faturas do mês* cria uma fatura por assinatura ativa.
-2. Gere o boleto ou PIX no seu banco ou gateway e cole o link na fatura.
-3. Use o botão de WhatsApp na fatura para enviar a cobrança pronta.
-4. Ao receber, clique em **Pago**. Se o cliente estava inadimplente, a assinatura volta a ficar ativa automaticamente.
-5. *Atualizar inadimplência* marca como inadimplente quem tem fatura vencida há mais de 5 dias.
-   - O condomínio continua liberado, mas vê um aviso.
-   - Suspender é uma decisão sua, na tela do cliente.
+1. **Dia 1 do mês:** o agendamento gera as faturas e emite as cobranças no Asaas. Também dá para fazer à mão em *Financeiro → Gerar faturas do mês → Emitir cobranças*.
+2. **O síndico recebe a cobrança.**
+   - O Asaas envia por e-mail, SMS ou WhatsApp, conforme a configuração da sua conta.
+   - Ela também aparece no app, em *Gestão → Plano e assinatura*, com os botões **Pagar** e **PIX**.
+   - O síndico escolhe pagar por boleto, PIX ou cartão.
+3. **Pagou:** o Asaas avisa o app, a fatura vira **paga** sozinha e, se o cliente estava inadimplente ou suspenso, a assinatura volta a ficar **ativa**.
+4. **Não pagou:**
+   - **No vencimento:** a fatura fica **vencida**.
+   - **5 dias depois:** o cliente vira **inadimplente**. O condomínio continua usando o app, mas vê um aviso.
+   - **Suspender:** é uma decisão sua, na tela do cliente. Antes, use o botão de WhatsApp da fatura, que já leva o link de pagamento.
+5. **Pagamento por fora**, como uma transferência: use **Pago** na fatura que ainda não foi emitida, ou cancele a cobrança e registre o pagamento.
 
-### Automação recomendada (próximo passo técnico)
+O passo a passo técnico está no README, seção 6.6. Para cada condomínio, é obrigatório ter o **CNPJ** cadastrado.
 
-- **Agendamento:** ative o pg_cron no Supabase para rodar `gerar_faturas` no dia 1 e `atualizar_inadimplencia` todo dia. Os comandos estão no README, seção 6.4.
-- **Gateway com assinatura recorrente:**
+### Por que o Asaas
 
-  | Gateway | Destaque |
-  |---|---|
-  | **Asaas** | Popular entre pequenas empresas: boleto, PIX e cartão, régua de cobrança por e-mail e WhatsApp, emissão de nota fiscal |
-  | **Mercado Pago** | Assinaturas e PIX, marca conhecida |
-  | **Iugu** | Focado em SaaS recorrente, faturas e split |
-  | **Stripe** | Cartão internacional e assinaturas; PIX/boleto conforme disponibilidade no Brasil |
+| Gateway | Destaque |
+|---|---|
+| **Asaas** (integrado) | Boleto, PIX e cartão numa única página de pagamento. Régua de cobrança por e-mail, SMS e WhatsApp. Emissão de nota fiscal. Sandbox para testar. |
+| Mercado Pago | Marca conhecida, assinaturas e PIX |
+| Iugu | Focado em SaaS recorrente, faturas e split |
+| Stripe | Cartão internacional e assinaturas |
 
-  Compare as taxas atuais de cada gateway antes de escolher.
-- **Integração:**
-  1. Ao ativar uma assinatura, crie o cliente e a assinatura no gateway.
-  2. Grave o link de pagamento na fatura.
-  3. Uma Edge Function recebe o webhook "pagamento confirmado" e marca a fatura como **paga**. Isso já reativa a assinatura.
-- **Nota fiscal de serviço:** emita via gateway (Asaas e Iugu oferecem) ou pelo sistema da prefeitura. Confirme com o contador o regime tributário (Simples Nacional, anexo de software).
+**Antes de escolher:**
+
+- Compare as taxas atuais de cada gateway.
+- Confirme com o contador o regime tributário (Simples Nacional, anexo de software) e se a nota fiscal será emitida pelo Asaas ou pela prefeitura.
+- Os outros gateways podem ser integrados depois, no mesmo formato.
 
 ---
 
@@ -467,5 +469,5 @@ A comissão só é paga após o **1º pagamento** do cliente.
 | 3–4 | Montar a lista de 100 síndicos profissionais e 30 administradoras da cidade. Criar o Instagram com 9 posts iniciais. Gravar o vídeo de demonstração de 3 min. |
 | 4–8 | Prospecção diária (10 abordagens/dia útil). Meta: 5 clientes pagantes até a semana 8. |
 | 6 | Lançar o programa de indicação (1 mês grátis) e o de parceiros (20% recorrente). |
-| 8–12 | Primeira reunião com 5 administradoras. Ativar anúncio no Google se o CAC orgânico estiver ok. Automatizar a cobrança (gateway + pg_cron). |
+| 8–12 | Primeira reunião com 5 administradoras. Ativar anúncio no Google se o CAC orgânico estiver ok. Pôr o Asaas em produção com o agendamento mensal (README, seção 6.6). |
 | 12 | Revisar este plano com os números reais: preço, conversão, churn e canal que mais trouxe clientes. |

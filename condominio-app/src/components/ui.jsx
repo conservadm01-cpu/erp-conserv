@@ -125,6 +125,30 @@ function Confirmacoes() {
   );
 }
 
+// Copia um texto (ex.: PIX copia e cola). Se o navegador bloquear a área de
+// transferência, mostra o texto selecionado para a pessoa copiar à mão.
+export function BotaoCopiar({ texto, rotulo = "Copiar", titulo = "Copiar", icone: Icone, variante = "secundario", aviso = "Copiado!" }) {
+  const avisar = useAviso();
+  const [manual, setManual] = useState(false);
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(texto);
+      avisar(aviso);
+    } catch {
+      setManual(true);
+    }
+  }
+  return (
+    <>
+      <Botao variante={variante} icone={Icone} onClick={copiar} title={titulo}>{rotulo}</Botao>
+      <Modal titulo={titulo} aberto={manual} aoFechar={() => setManual(false)}>
+        <p className="confirmar-texto">Selecione o texto abaixo e copie (Ctrl+C ou toque longo).</p>
+        <textarea className="texto-copiar" readOnly value={texto} rows={4} onFocus={(e) => e.target.select()} autoFocus />
+      </Modal>
+    </>
+  );
+}
+
 const AvisoCtx = createContext(() => {});
 export const useAviso = () => useContext(AvisoCtx);
 
