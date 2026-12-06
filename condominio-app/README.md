@@ -463,7 +463,7 @@ As pontuações ficam na tabela `jogo_partidas` (`supabase/migracoes/2026-12-jog
 - só os vizinhos do mesmo condomínio veem o ranking;
 - a pontuação não pode ser alterada depois de registrada.
 
-## 6.10 Minha pasta (contas e documentos do morador)
+## 6.10 Minha pasta (contas, agenda e documentos do morador)
 
 Cada pessoa tem uma pasta **privada** no menu **Minha pasta**:
 
@@ -473,7 +473,39 @@ Cada pessoa tem uma pasta **privada** no menu **Minha pasta**:
 
 **Privacidade:** as tabelas `minhas_contas` e `meus_documentos` só têm política para o próprio dono (`user_id = auth.uid()`). Síndico, administradora e equipe da plataforma não leem. Os arquivos vão para o bucket **`privado`** (não público), na pasta do usuário, e o app abre cada um com um link assinado que vale 5 minutos.
 
-Instalação em um projeto já existente: rode `supabase/migracoes/2026-12-minha-pasta.sql` no SQL Editor (já está no `schema.sql` para instalações novas).
+- **Agenda:** compromissos pessoais (consulta, técnico, entrega, aniversário) com horário ou dia inteiro, local e lembrete, junto com os vencimentos das contas. No Início aparece o aviso dos compromissos de hoje e amanhã.
+
+### Ligação com o Google Agenda (nos dois sentidos)
+
+Na aba **Agenda**, o morador toca em **Conectar com Google** e autoriza. A partir daí:
+
+- o que ele marca no app vai para o Google Agenda dele, já com o lembrete, e o celular avisa pelo app do Google;
+- os vencimentos das contas também vão (dia inteiro, aviso às 9h da véspera; ficam verdes quando pagas);
+- o que ele marca, muda ou apaga no Google aparece, muda ou some no app;
+- editar ou excluir no app também edita ou exclui no Google.
+
+A sincronização roda ao abrir a agenda, depois de cada alteração e a cada 15 minutos pelo agendamento. Sem a conexão ativada, cada compromisso tem o botão **Adicionar ao Google**, que não precisa de configuração.
+
+**Como ativar (uma vez, pelo dono do app):**
+
+1. No [Google Cloud Console](https://console.cloud.google.com/), crie um projeto e ative a **Google Calendar API**.
+2. Em **Tela de consentimento OAuth**, escolha *Externo* e preencha nome, e-mail e domínio do app. Adicione os escopos `openid`, `email` e `.../auth/calendar.events`.
+3. Em **Credenciais → Criar ID do cliente OAuth → Aplicativo da Web**, coloque em *URIs de redirecionamento autorizados*: `https://<PROJETO>.supabase.co/functions/v1/google-agenda`.
+4. Grave os secrets e publique a função:
+   ```bash
+   supabase secrets set GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... GOOGLE_CRON_TOKEN=$(openssl rand -hex 24) APP_URL=https://seu-app.com.br
+   supabase functions deploy google-agenda --no-verify-jwt
+   ```
+   O `--no-verify-jwt` é necessário porque o retorno do Google chega sem login. As ações do app conferem o usuário dentro da função.
+5. Agende a sincronização a cada 15 minutos (SQL no fim de `supabase/migracoes/2026-12-minha-agenda.sql`, com `pg_cron` e `pg_net`).
+
+Enquanto o app estiver em **modo de teste** no Google, só os e-mails cadastrados como *usuários de teste* (até 100) conseguem conectar. Para liberar a todos, peça a **verificação do app** ao Google (o escopo de agenda é "sensível"; leva alguns dias e pede página de privacidade).
+
+**Segurança:** o token do Google fica na tabela `google_conexoes`, e o navegador não tem permissão de ler essa coluna. Só a Edge Function usa o token. Desconectar revoga o acesso no Google.
+
+Testes da sincronização (sem rede, Google simulado): `deno test --allow-env supabase/functions/_shared/google_agenda_test.ts`.
+
+Instalação em um projeto já existente: rode `supabase/migracoes/2026-12-minha-pasta.sql` e depois `supabase/migracoes/2026-12-minha-agenda.sql` no SQL Editor (já está no `schema.sql` para instalações novas).
 
 ## 7. Estrutura
 

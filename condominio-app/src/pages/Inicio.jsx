@@ -110,6 +110,7 @@ export default function Inicio() {
       </div>
 
       <LembreteContas />
+      <LembreteAgenda />
       <JogoDoDia />
 
       <div className="atalhos">
@@ -140,6 +141,26 @@ function LembreteContas() {
         <small>{nomes}{urgentes.length > 3 ? "…" : ""} · só você vê este aviso</small>
       </span>
       <span className="jdd-ir">Ver contas</span>
+    </button>
+  );
+}
+
+// Compromissos de hoje e amanhã da Minha agenda (inclusive os que vieram do Google).
+function LembreteAgenda() {
+  const { usuario, ir } = useApp();
+  const [inicio, fim] = useMemo(() => { const a = new Date(); a.setHours(0, 0, 0, 0); return [new Date(Math.max(a.getTime(), Date.now() - 3600e3)).toISOString(), new Date(a.getTime() + 2 * 864e5).toISOString()]; }, []);
+  const [comps] = useLista("meus_compromissos", { where: [["user_id", "eq", usuario.id], ["inicio", "gte", inicio], ["inicio", "lt", fim]], order: ["inicio", "asc"] });
+  if (!comps.length) return null;
+  const hoje = new Date().toDateString();
+  const rot = (c) => `${new Date(c.inicio).toDateString() === hoje ? "Hoje" : "Amanhã"}${c.dia_todo ? "" : " " + fmtHora(c.inicio)}: ${c.titulo}`;
+  return (
+    <button className="lembrete-contas agenda" onClick={() => ir("pasta?aba=agenda")}>
+      <span className="jdd-emoji">📅</span>
+      <span className="jdd-texto">
+        <strong>{comps.length === 1 ? "1 compromisso" : `${comps.length} compromissos`} até amanhã</strong>
+        <small>{comps.slice(0, 2).map(rot).join(" · ")}{comps.length > 2 ? "…" : ""}</small>
+      </span>
+      <span className="jdd-ir">Ver agenda</span>
     </button>
   );
 }

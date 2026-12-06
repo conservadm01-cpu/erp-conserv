@@ -237,6 +237,10 @@ function semear() {
           c("luz", "Enel", 198.12, -36, -37),
         ];
       })(),
+      meus_compromissos: [
+        { id: uid(), user_id: U.morador, titulo: "Técnico da internet", inicio: emDias(2, 9), fim: emDias(2, 11), dia_todo: false, local: "Apto 101", observacoes: "Protocolo 88123. Deixar liberado na portaria.", lembrete_min: 60, origem: "app", google_event_id: null, pendente_google: true, atualizado_em: emDias(-1), criado_em: emDias(-1) },
+        { id: uid(), user_id: U.morador, titulo: "Revisão do aquecedor a gás", inicio: emDias(6, 14), fim: emDias(6, 15), dia_todo: false, local: null, observacoes: null, lembrete_min: 1440, origem: "app", google_event_id: null, pendente_google: true, atualizado_em: emDias(-1), criado_em: emDias(-1) },
+      ],
       meus_documentos: [
         { id: uid(), user_id: U.morador, titulo: "Planta do apartamento 101", categoria: "planta", arquivo_url: "./demo-planta.svg", validade: null, observacoes: "Planta baixa entregue pela construtora (62 m²).", criado_em: emDias(-90) },
         { id: uid(), user_id: U.morador, titulo: "Contrato de compra e venda", categoria: "contrato", arquivo_url: null, validade: null, observacoes: "Original guardado na gaveta do escritório.", criado_em: emDias(-90) },
@@ -340,6 +344,47 @@ export function criarBackendDemo() {
   });
 
   const eu = () => db.sessao;
+
+  // Simulação do Google Agenda: nada sai do navegador.
+  function googleAgendaDemo({ acao, tabela, id }) {
+    const cons = tab("google_conexoes");
+    const minha = () => cons.find((c) => c.user_id === eu());
+    const salvarTudo = () => ["google_conexoes", "meus_compromissos", "minhas_contas"].forEach(salvar);
+    const sincronizar = () => {
+      let enviados = 0;
+      for (const t of ["meus_compromissos", "minhas_contas"])
+        for (const l of tab(t)) if (l.user_id === eu() && l.pendente_google) { l.google_event_id ||= "demo-" + uid().slice(0, 8); l.pendente_google = false; enviados++; }
+      minha().ultimo_sync = agora(); minha().erro = null;
+      salvarTudo();
+      return { enviados, recebidos: 0 };
+    };
+    if (acao === "status") { const c = minha(); return { configurado: true, simulado: true, conexao: c ? { email: c.email, ultimo_sync: c.ultimo_sync, erro: null } : null }; }
+    if (acao === "iniciar") {
+      if (!minha()) {
+        const p = tab("perfis").find((x) => x.id === eu());
+        const email = (p?.nome || "morador").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\(.*\)/, "").trim().replace(/\s+/g, ".") + "@gmail.com";
+        cons.push({ user_id: eu(), email, calendario: "primary", conectado_em: agora(), ultimo_sync: null, erro: null });
+        // Compromissos que "já estavam" no Google da pessoa
+        const em = (d, h, m = 0) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, m, 0, 0); return x.toISOString(); };
+        const g = (titulo, inicio, fim, extra = {}) => tab("meus_compromissos").push({ id: uid(), user_id: eu(), titulo, inicio, fim, dia_todo: false, local: null, observacoes: null, lembrete_min: 30, origem: "google", google_event_id: "demo-" + uid().slice(0, 8), pendente_google: false, atualizado_em: agora(), criado_em: agora(), ...extra });
+        g("Dentista: Dra. Paula", em(1, 15), em(1, 16), { local: "Clínica Sorriso, sala 12" });
+        g("Reunião de pais na escola", em(3, 19), em(3, 20, 30));
+        g("Aniversário da mãe 🎂", em(9, 0), null, { dia_todo: true, lembrete_min: 1440 });
+      }
+      sincronizar();
+      return { url: null, simulado: true };
+    }
+    if (!minha() && acao !== "apagar") erro("Conecte sua conta Google primeiro.");
+    if (acao === "sincronizar") return sincronizar();
+    if (acao === "apagar") { db.t[tabela] = tab(tabela).filter((x) => !(x.id === id && x.user_id === eu())); salvar(tabela); return { ok: true }; }
+    if (acao === "desconectar") {
+      db.t.google_conexoes = cons.filter((c) => c.user_id !== eu());
+      db.t.meus_compromissos = tab("meus_compromissos").filter((c) => !(c.user_id === eu() && c.origem === "google"));
+      salvarTudo();
+      return { ok: true };
+    }
+    erro("Ação desconhecida");
+  }
   const erro = (msg) => {
     throw new Error(msg);
   };
@@ -416,7 +461,8 @@ export function criarBackendDemo() {
     tarefas: () => ({ criado_por: eu(), prioridade: "normal", checklist: [], exige_foto: false }),
     documentos: () => ({ criado_por: eu(), publico: false }),
     jogo_partidas: () => ({ user_id: eu() }),
-    minhas_contas: () => ({ user_id: eu(), recorrente: true }),
+    minhas_contas: () => ({ user_id: eu(), recorrente: true, pendente_google: true, google_event_id: null }),
+    meus_compromissos: () => ({ user_id: eu(), origem: "app", pendente_google: true, google_event_id: null, dia_todo: false, lembrete_min: 60, atualizado_em: agora() }),
     meus_documentos: () => ({ user_id: eu() }),
     colaboradores: () => ({ ativo: true, vinculo: "proprio", dias_semana: [1, 2, 3, 4, 5] }),
     rotinas: () => ({ ativa: true, checklist: [], exige_foto: false, frequencia: "diaria", dias_semana: [1, 2, 3, 4, 5], inicio: dataISO(new Date()) }),
@@ -731,7 +777,7 @@ export function criarBackendDemo() {
       let r = filtrar(tab(tabela), where).map((x) => ({ ...x }));
       // Imita o RLS onde a tela depende dele.
       const gestorDe = (c) => ["sindico", "subsindico", "administradora"].includes(membroAtivo(c)?.papel);
-      if (["minhas_contas", "meus_documentos"].includes(tabela)) r = r.filter((x) => x.user_id === eu());
+      if (["minhas_contas", "meus_documentos", "meus_compromissos"].includes(tabela)) r = r.filter((x) => x.user_id === eu());
       if (tabela === "jogo_partidas") r = r.filter((x) => membroAtivo(x.condominio_id));
       if (tabela === "documentos") r = r.filter((d) => d.publico || gestorDe(d.condominio_id));
       if (["colaboradores", "rotinas", "tarefas", "tarefa_execucoes"].includes(tabela))
@@ -768,6 +814,7 @@ export function criarBackendDemo() {
       if (tabela === "membros" && l.user_id === eu() && (("papel" in patch && patch.papel !== l.papel) || ("status" in patch && patch.status !== l.status)))
         erro("Você não pode alterar o seu próprio papel ou status.");
       Object.assign(l, patch, tabela === "ocorrencias" ? { atualizado_em: agora() } : {});
+      if (["minhas_contas", "meus_compromissos"].includes(tabela)) Object.assign(l, { pendente_google: true }, tabela === "meus_compromissos" ? { atualizado_em: agora() } : {});
       salvar(tabela);
       return { ...l };
     },
@@ -812,8 +859,10 @@ export function criarBackendDemo() {
       return () => ouvintes.delete(o);
     },
     // Simula a Edge Function "cobranca" (gateway Asaas): nada sai do navegador.
+    // (a simulação do Google Agenda está em googleAgendaDemo, logo abaixo)
     async funcao(nome, corpo = {}) {
       await espera();
+      if (nome === "google-agenda") return googleAgendaDemo(corpo);
       if (nome !== "cobranca") erro("Função indisponível no modo demonstração.");
       const fatura = (id) => tab("faturas").find((f) => f.id === id) || erro("Fatura não encontrada.");
       const acao = corpo.acao;

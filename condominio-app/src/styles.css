@@ -826,3 +826,30 @@ fieldset.sem-borda { border: 0; padding: 0; margin: 0; }
   .pasta-valor { grid-column: 2; }
   .pasta-acoes { grid-column: 1 / -1; }
 }
+/* Minha pasta → Agenda */
+.pasta-google { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; margin-top: 14px; }
+.pasta-google > div:nth-child(2) { display: flex; flex-direction: column; gap: 2px; }
+.pasta-google-logo { font-size: 1.8rem; }
+.pasta-google.conectado { border-color: #abefc6; background: #f6fef9; }
+.pasta-google.com-erro { border-color: #fda29b; background: #fff5f4; }
+.pasta-dia h2 { font-size: 1rem; margin: 18px 0 8px; }
+.pasta-dia h2 small { color: var(--suave); font-weight: 400; margin-left: 6px; }
+.pasta-dia ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.pasta-ag { display: grid; grid-template-columns: 74px 1fr auto; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--borda); border-left: 5px solid var(--verde-2); border-radius: var(--raio); padding: 10px 14px; box-shadow: var(--sombra); }
+.pasta-ag.do-google { border-left-color: #4285f4; }
+.pasta-ag.conta { border-left-color: #f5b400; cursor: pointer; }
+.pasta-ag-hora { font-weight: 800; font-size: .95rem; text-align: center; }
+.pasta-ag.conta .pasta-ag-hora { font-size: 1.5rem; }
+.pasta-ag-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pasta-ag-info .sub { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.pasta-ag-acoes { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.pasta-ag-acoes a.btn { text-decoration: none; }
+.lembrete-contas.agenda { border-color: #4285f4; background: linear-gradient(120deg, #e0ecff, #fff 70%); }
+.lembrete-contas.agenda .jdd-ir { background: #1a56db; }
+@media (max-width: 560px) {
+  .pasta-google { grid-template-columns: auto 1fr; }
+  .pasta-google > .btn, .pasta-google > .pasta-acoes { grid-column: 1 / -1; }
+  .pasta-ag { grid-template-columns: 58px 1fr; }
+  .pasta-ag-acoes { grid-column: 1 / -1; justify-content: flex-start; }
+}
+.segmentado.pequeno.pasta-ver { display: flex; }

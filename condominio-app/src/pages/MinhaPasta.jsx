@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Lock, Plus, CheckCircle2, FileText, Paperclip, Pencil, Trash2, ChevronLeft, ChevronRight, Receipt, AlertTriangle, Undo2, ExternalLink,
+  CalendarDays, CalendarPlus, RefreshCw, Unlink, MapPin, Bell,
 } from "lucide-react";
 import { backend } from "../lib/backend.js";
 import { useApp } from "../lib/contexto.js";
@@ -51,31 +52,91 @@ async function abrirArquivo(ref, avisar) {
   }
 }
 
+// Ligação com o Google Agenda: estado da conexão e sincronização em segundo plano.
+function useGoogle(aoSincronizar) {
+  const [g, setG] = useState({ configurado: false, conexao: null, carregado: false });
+  const [sincronizando, setSinc] = useState(false);
+  const avisar = useAviso();
+  const conectado = !!g.conexao;
+  const ref = useRef(aoSincronizar); ref.current = aoSincronizar;
+
+  const carregar = useCallback(async () => {
+    try { const r = await backend.funcao("google-agenda", { acao: "status" }); setG({ ...r, carregado: true }); return r; }
+    catch { setG({ configurado: false, conexao: null, carregado: true }); return null; }
+  }, []);
+  const sincronizar = useCallback(async (silencioso = true) => {
+    setSinc(true);
+    try {
+      const r = await backend.funcao("google-agenda", { acao: "sincronizar" });
+      if (!silencioso) avisar(`Agenda sincronizada com o Google${r?.recebidos ? ` (${r.recebidos} novidade${r.recebidos > 1 ? "s" : ""})` : ""}.`);
+    } catch (e) { if (!silencioso) avisar(e); }
+    finally { setSinc(false); await carregar(); ref.current?.(); }
+  }, [avisar, carregar]);
+
+  useEffect(() => {
+    // Volta da tela do Google: avisa e limpa o parâmetro da URL.
+    const m = window.location.hash.match(/[?&]google=(ok|cancelado|erro)/);
+    if (m) {
+      avisar(m[1] === "ok" ? "Google Agenda conectado! Seus compromissos e vencimentos já estão lá." : m[1] === "cancelado" ? "Conexão com o Google cancelada." : "Não foi possível conectar ao Google. Tente de novo.");
+      window.history.replaceState(null, "", window.location.hash.replace(/[?&]google=[a-z]+/, ""));
+    }
+    carregar().then((r) => { if (r?.conexao) sincronizar(true); });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const conectar = async () => {
+    try {
+      const volta = `${window.location.origin}${window.location.pathname}#/pasta?aba=agenda`;
+      const r = await backend.funcao("google-agenda", { acao: "iniciar", volta });
+      if (r?.url) window.location.href = r.url;
+      else { await carregar(); ref.current?.(); avisar("Google Agenda conectado (simulação do modo demonstração)."); }
+    } catch (e) { avisar(e); }
+  };
+  const desconectar = () => confirmar("Desconectar o Google Agenda? Os eventos que já estão no Google continuam lá, mas deixam de ser atualizados.").then(async (ok) => {
+    if (!ok) return;
+    try { await backend.funcao("google-agenda", { acao: "desconectar" }); await carregar(); ref.current?.(); avisar("Google Agenda desconectado."); }
+    catch (e) { avisar(e); }
+  });
+  // Depois de mudar algo no app: manda para o Google sem travar a tela.
+  const aposMudar = () => { ref.current?.(); if (conectado) sincronizar(true); };
+  // Excluir: se o item está no Google, a função apaga lá e aqui.
+  const remover = async (tabela, item) => {
+    if (conectado && item.google_event_id) await backend.funcao("google-agenda", { acao: "apagar", tabela, id: item.id });
+    else await backend.remover(tabela, item.id);
+  };
+  return { ...g, conectado, sincronizando, carregar, sincronizar, conectar, desconectar, aposMudar, remover };
+}
+
 export default function MinhaPasta() {
-  const [aba, setAba] = useState(() => (window.location.hash.includes("aba=documentos") ? "documentos" : "contas"));
+  const [aba, setAba] = useState(() => { const m = window.location.hash.match(/aba=(contas|agenda|documentos)/); return m ? m[1] : "contas"; });
   const { usuario } = useApp();
   const [contas, carregandoC, recarregarC] = useLista("minhas_contas", { where: [["user_id", "eq", usuario.id]], order: ["vencimento", "asc"] });
   const [docs, carregandoD, recarregarD] = useLista("meus_documentos", { where: [["user_id", "eq", usuario.id]], order: ["criado_em", "desc"] });
+  const [comps, carregandoA, recarregarA] = useLista("meus_compromissos", { where: [["user_id", "eq", usuario.id]], order: ["inicio", "asc"] });
+  const google = useGoogle(() => { recarregarC(); recarregarA(); });
   const pendentes = contas.filter((c) => !c.pago_em && diasPara(c.vencimento) <= 5).length;
   const docsVencendo = docs.filter((d) => d.validade && diasPara(d.validade) <= 30).length;
+  const hojeIni = new Date(); hojeIni.setHours(0, 0, 0, 0);
+  const amanhaFim = new Date(hojeIni.getTime() + 2 * 864e5);
+  const proximos = comps.filter((c) => new Date(c.inicio) >= hojeIni && new Date(c.inicio) < amanhaFim).length;
 
   return (
     <div className="pagina">
-      <Cabecalho titulo="Minha pasta" sub="Suas contas da casa e documentos importantes, sempre à mão." />
+      <Cabecalho titulo="Minha pasta" sub="Suas contas, compromissos e documentos importantes, sempre à mão." />
       <div className="alerta alerta-info pasta-privada">
         <Lock size={16} />
-        <span><strong>Só você vê esta pasta.</strong> Nem o síndico, nem a administradora, nem os vizinhos têm acesso às suas contas e aos seus documentos.</span>
+        <span><strong>Só você vê esta pasta.</strong> Nem o síndico, nem a administradora, nem os vizinhos têm acesso às suas contas, à sua agenda e aos seus documentos.</span>
       </div>
-      <Abas abas={[["contas", "Contas da casa", pendentes], ["documentos", "Documentos", docsVencendo]]} ativa={aba} aoMudar={setAba} />
-      {aba === "contas"
-        ? (carregandoC ? <Carregando /> : <Contas contas={contas} recarregar={recarregarC} />)
-        : (carregandoD ? <Carregando /> : <Documentos docs={docs} recarregar={recarregarD} />)}
+      <Abas abas={[["contas", "Contas da casa", pendentes], ["agenda", "Agenda", proximos], ["documentos", "Documentos", docsVencendo]]} ativa={aba} aoMudar={setAba} />
+      {aba === "contas" && (carregandoC ? <Carregando /> : <Contas contas={contas} google={google} />)}
+      {aba === "agenda" && (carregandoA || carregandoC ? <Carregando /> : <Agenda comps={comps} contas={contas} google={google} irContas={() => setAba("contas")} />)}
+      {aba === "documentos" && (carregandoD ? <Carregando /> : <Documentos docs={docs} recarregar={recarregarD} />)}
     </div>
   );
 }
 
 // ------------------------------------------------------------------ Contas
-function Contas({ contas, recarregar }) {
+function Contas({ contas, google }) {
+  const recarregar = google.aposMudar;
   const hoje = new Date();
   const [mes, setMes] = useState({ a: hoje.getFullYear(), m: hoje.getMonth() });
   const [editar, setEditar] = useState(null);
@@ -100,7 +161,7 @@ function Contas({ contas, recarregar }) {
 
   const desfazer = (c) => rodar(async () => { await backend.atualizar("minhas_contas", c.id, { pago_em: null, comprovante_url: null }); recarregar(); }, "Conta voltou para “a pagar”.");
   const excluir = (c) => confirmar(`Excluir a conta “${c.descricao || TIPOS_CONTA[c.tipo][0]}” de ${fmtDia(c.vencimento)}?`).then((ok) => ok && rodar(async () => {
-    await backend.remover("minhas_contas", c.id);
+    await google.remover("minhas_contas", c);
     for (const ref of [c.boleto_url, c.comprovante_url]) await backend.apagarArquivoPrivado?.(ref);
     recarregar();
   }, "Conta excluída."));
@@ -243,6 +304,203 @@ function PagarConta({ conta, contas, aoFechar, aoSalvar }) {
         <input type="file" accept="application/pdf,image/*" onChange={(e) => setComprovante(e.target.files[0] || null)} />
       </Campo>
       {criarProxima && <p className="sub">🔁 Conta fixa: a de {fmtDia(proxVenc)} será criada automaticamente.</p>}
+    </Modal>
+  );
+}
+
+// ------------------------------------------------------------------ Agenda
+const LEMBRETES = [[null, "Sem lembrete"], [10, "10 minutos antes"], [30, "30 minutos antes"], [60, "1 hora antes"], [120, "2 horas antes"], [1440, "1 dia antes"], [2880, "2 dias antes"], [10080, "1 semana antes"]];
+const hhmm = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+const fmtHoraCurta = (iso) => hhmm(new Date(iso)).replace(":00", "h").replace(":", "h");
+function rotuloDia(diaIso) {
+  const n = diasPara(diaIso);
+  if (n === 0) return "Hoje";
+  if (n === 1) return "Amanhã";
+  const t = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(diaLocal(diaIso));
+  return t[0].toUpperCase() + t.slice(1);
+}
+const relativo = (iso) => {
+  const min = Math.round((Date.now() - new Date(iso)) / 60e3);
+  return min < 1 ? "agora mesmo" : min < 60 ? `há ${min} min` : min < 1440 ? `há ${Math.round(min / 60)} h` : `há ${Math.round(min / 1440)} dia(s)`;
+};
+
+// Link "Adicionar ao Google Agenda" (funciona sem conectar a conta).
+export function linkGoogle({ titulo, inicio, fim, dia_todo, local, observacoes }) {
+  const z = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  let datas;
+  if (dia_todo) {
+    const a = dataISO(new Date(inicio)); const b = dataISO(new Date(new Date(fim || inicio).getTime() + 864e5));
+    datas = `${a.replace(/-/g, "")}/${b.replace(/-/g, "")}`;
+  } else {
+    const ini = new Date(inicio); const f = fim && new Date(fim) > ini ? new Date(fim) : new Date(ini.getTime() + 3600e3);
+    datas = `${z(ini)}/${z(f)}`;
+  }
+  const q = new URLSearchParams({ action: "TEMPLATE", text: titulo, dates: datas, ...(local ? { location: local } : {}), details: [observacoes, "Criado no Condomínio Fácil"].filter(Boolean).join("\n\n") });
+  return `https://calendar.google.com/calendar/render?${q}`;
+}
+
+function CartaoGoogle({ google }) {
+  if (!google.carregado) return null;
+  if (!google.configurado) {
+    return (
+      <div className="cartao pasta-google">
+        <span className="pasta-google-logo" aria-hidden>📅</span>
+        <div><strong>Google Agenda</strong><span className="sub">A conexão automática ainda não foi ativada neste app. Use o botão “Adicionar ao Google” em cada compromisso.</span></div>
+      </div>
+    );
+  }
+  if (!google.conectado) {
+    return (
+      <div className="cartao pasta-google">
+        <span className="pasta-google-logo" aria-hidden>📅</span>
+        <div>
+          <strong>Ligue com o seu Google Agenda</strong>
+          <span className="sub">O que você marcar aqui aparece no Google (com aviso no celular), e o que marcar no Google aparece aqui. Os vencimentos das contas vão junto.</span>
+        </div>
+        <Botao icone={CalendarDays} onClick={google.conectar}>Conectar com Google</Botao>
+      </div>
+    );
+  }
+  const c = google.conexao;
+  return (
+    <div className={`cartao pasta-google conectado ${c.erro ? "com-erro" : ""}`}>
+      <span className="pasta-google-logo" aria-hidden>✅</span>
+      <div>
+        <strong>Ligado ao Google Agenda{c.email ? ` · ${c.email}` : ""}</strong>
+        <span className="sub">{c.erro ? `⚠️ ${c.erro}` : google.sincronizando ? "Sincronizando…" : c.ultimo_sync ? `Sincronizado ${relativo(c.ultimo_sync)}. Atualiza sozinho a cada 15 minutos.` : "Aguardando a primeira sincronização."}</span>
+      </div>
+      <div className="pasta-acoes" style={{ gridColumn: "auto", marginTop: 0 }}>
+        {c.erro
+          ? <Botao icone={CalendarDays} onClick={google.conectar}>Conectar de novo</Botao>
+          : <Botao variante="secundario" icone={RefreshCw} carregando={google.sincronizando} onClick={() => google.sincronizar(false)}>Sincronizar agora</Botao>}
+        <Botao variante="fantasma" icone={Unlink} onClick={google.desconectar}>Desconectar</Botao>
+      </div>
+    </div>
+  );
+}
+
+function Agenda({ comps, contas, google, irContas }) {
+  const [editar, setEditar] = useState(null);
+  const [ver, setVer] = useState("proximos");
+  const [rodar] = useAcao();
+  const hojeIso = dataISO(new Date());
+
+  const itens = useMemo(() => {
+    const lista = [
+      ...comps.map((c) => ({ tipo: "comp", dia: dataISO(new Date(c.inicio)), ordem: c.dia_todo ? "00:00" : hhmm(new Date(c.inicio)), c })),
+      ...contas.filter((k) => !k.pago_em).map((k) => ({ tipo: "conta", dia: k.vencimento.slice(0, 10), ordem: "00:00", k })),
+    ];
+    const filtrada = ver === "proximos" ? lista.filter((i) => i.dia >= hojeIso) : lista.filter((i) => i.dia < hojeIso && i.tipo === "comp");
+    filtrada.sort((a, b) => (ver === "proximos" ? 1 : -1) * (a.dia.localeCompare(b.dia) || a.ordem.localeCompare(b.ordem)));
+    const grupos = [];
+    for (const i of filtrada) { const g = grupos[grupos.length - 1]; if (g && g.dia === i.dia) g.itens.push(i); else grupos.push({ dia: i.dia, itens: [i] }); }
+    return grupos;
+  }, [comps, contas, ver, hojeIso]);
+
+  const excluir = (c) => confirmar(`Excluir “${c.titulo}”?${google.conectado && c.google_event_id ? " Ele também será apagado do seu Google Agenda." : ""}`)
+    .then((ok) => ok && rodar(async () => { await google.remover("meus_compromissos", c); google.aposMudar(); }, "Compromisso excluído."));
+
+  return (
+    <>
+      <CartaoGoogle google={google} />
+      <div className="pasta-mes">
+        <div className="segmentado pequeno pasta-ver">
+          <button className={ver === "proximos" ? "ativo" : ""} onClick={() => setVer("proximos")}>Próximos</button>
+          <button className={ver === "passados" ? "ativo" : ""} onClick={() => setVer("passados")}>Passados</button>
+        </div>
+        <Botao icone={CalendarPlus} onClick={() => setEditar({ data: hojeIso, hi: hhmm(new Date(Date.now() + 3600e3)).slice(0, 3) + "00", lembrete_min: 60 })}>Novo compromisso</Botao>
+      </div>
+
+      {itens.length === 0 ? (
+        <Vazio icone={CalendarDays} titulo={ver === "proximos" ? "Nada marcado por enquanto" : "Nenhum compromisso passado"}>
+          Marque consultas, visitas de técnicos, entregas, aniversários… Os vencimentos das suas contas aparecem aqui sozinhos.
+        </Vazio>
+      ) : itens.map((g) => (
+        <section key={g.dia} className="pasta-dia">
+          <h2>{rotuloDia(g.dia)} <small>{fmtDia(g.dia)}</small></h2>
+          <ul>
+            {g.itens.map((i) => i.tipo === "conta" ? (
+              <li key={i.k.id} className="pasta-ag conta" onClick={irContas} role="button" tabIndex={0}>
+                <span className="pasta-ag-hora">{(TIPOS_CONTA[i.k.tipo] || TIPOS_CONTA.outro)[1]}</span>
+                <div className="pasta-ag-info">
+                  <strong>Vence: {(TIPOS_CONTA[i.k.tipo] || TIPOS_CONTA.outro)[0]}{i.k.valor != null ? ` · ${fmtMoeda(i.k.valor)}` : ""}</strong>
+                  <span className="sub">{i.k.descricao || "Conta da casa"} · toque para pagar</span>
+                </div>
+                {google.conectado && i.k.google_event_id && !i.k.pendente_google && <Selo cor="verde">No Google</Selo>}
+              </li>
+            ) : (
+              <li key={i.c.id} className={`pasta-ag ${i.c.origem === "google" ? "do-google" : ""}`}>
+                <span className="pasta-ag-hora">{i.c.dia_todo ? "Dia todo" : fmtHoraCurta(i.c.inicio)}</span>
+                <div className="pasta-ag-info">
+                  <strong>{i.c.titulo}</strong>
+                  <span className="sub">
+                    {!i.c.dia_todo && i.c.fim ? `até ${fmtHoraCurta(i.c.fim)}` : ""}
+                    {i.c.local ? <> <MapPin size={12} /> {i.c.local}</> : null}
+                    {i.c.lembrete_min != null ? <> <Bell size={12} /> {LEMBRETES.find(([m]) => m === i.c.lembrete_min)?.[1] || `${i.c.lembrete_min} min antes`}</> : null}
+                  </span>
+                  {i.c.observacoes && <span className="sub">{i.c.observacoes}</span>}
+                </div>
+                <div className="pasta-ag-acoes">
+                  {i.c.origem === "google" ? <Selo cor="azul">Do Google</Selo>
+                    : google.conectado ? (i.c.google_event_id && !i.c.pendente_google ? <Selo cor="verde">No Google</Selo> : <Selo cor="amarelo">Enviando…</Selo>)
+                    : <a className="btn btn-secundario" href={linkGoogle(i.c)} target="_blank" rel="noreferrer"><CalendarPlus size={16} /><span>Adicionar ao Google</span></a>}
+                  <button className="btn btn-fantasma" aria-label="Editar compromisso" title="Editar" onClick={() => setEditar(i.c)}><Pencil size={16} /></button>
+                  <button className="btn btn-fantasma" aria-label="Excluir compromisso" title="Excluir" onClick={() => excluir(i.c)}><Trash2 size={16} /></button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      {editar && <EditarCompromisso comp={editar} google={google} aoFechar={() => setEditar(null)} aoSalvar={() => { setEditar(null); google.aposMudar(); }} />}
+    </>
+  );
+}
+
+function EditarCompromisso({ comp, google, aoFechar, aoSalvar }) {
+  const ini = comp.inicio ? new Date(comp.inicio) : null;
+  const [f, setF] = useState({
+    titulo: comp.titulo || "", local: comp.local || "", observacoes: comp.observacoes || "", dia_todo: !!comp.dia_todo,
+    data: ini ? dataISO(ini) : comp.data, hi: ini ? hhmm(ini) : comp.hi || "09:00", hf: comp.fim && !comp.dia_todo ? hhmm(new Date(comp.fim)) : "",
+    lembrete_min: comp.lembrete_min === undefined ? 60 : comp.lembrete_min,
+  });
+  const [rodar, ocupado] = useAcao();
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+
+  const salvar = () => rodar(async () => {
+    if (!f.titulo.trim()) throw new Error("Escreva o que é o compromisso.");
+    if (!f.data) throw new Error("Escolha o dia.");
+    const inicio = new Date(`${f.data}T${f.dia_todo ? "00:00" : f.hi || "09:00"}:00`);
+    let fim = null;
+    if (!f.dia_todo && f.hf) { const x = new Date(`${f.data}T${f.hf}:00`); if (x <= inicio) throw new Error("O horário de término precisa ser depois do início."); fim = x.toISOString(); }
+    const linha = {
+      titulo: f.titulo.trim(), inicio: inicio.toISOString(), fim, dia_todo: f.dia_todo, local: f.local.trim() || null,
+      observacoes: f.observacoes.trim() || null, lembrete_min: f.lembrete_min === "" || f.lembrete_min == null ? null : Number(f.lembrete_min),
+    };
+    if (comp.id) await backend.atualizar("meus_compromissos", comp.id, linha);
+    else await backend.inserir("meus_compromissos", linha);
+    aoSalvar();
+  }, google.conectado ? "Salvo! Já está indo para o seu Google Agenda." : comp.id ? "Compromisso atualizado." : "Compromisso marcado.");
+
+  return (
+    <Modal titulo={comp.id ? "Editar compromisso" : "Novo compromisso"} aberto aoFechar={aoFechar}
+      rodape={<><Botao variante="secundario" onClick={aoFechar}>Cancelar</Botao><Botao carregando={ocupado} onClick={salvar}>Salvar</Botao></>}>
+      {comp.origem === "google" && <div className="alerta alerta-info">Este compromisso veio do seu Google Agenda. O que você mudar aqui também muda lá.</div>}
+      <Campo rotulo="O quê?"><input value={f.titulo} onChange={set("titulo")} placeholder="Ex.: Técnico da geladeira, dentista, entrega do sofá" autoFocus /></Campo>
+      <div className="linha">
+        <Campo rotulo="Dia"><input type="date" value={f.data} onChange={set("data")} /></Campo>
+        {!f.dia_todo && <Campo rotulo="Início"><input type="time" value={f.hi} onChange={set("hi")} /></Campo>}
+        {!f.dia_todo && <Campo rotulo="Término (opcional)"><input type="time" value={f.hf} onChange={set("hf")} /></Campo>}
+      </div>
+      <label className="check"><input type="checkbox" checked={f.dia_todo} onChange={set("dia_todo")} /> Dia inteiro (aniversário, viagem…)</label>
+      <Campo rotulo="Onde? (opcional)"><input value={f.local} onChange={set("local")} placeholder="Ex.: Apto 101, Clínica X" /></Campo>
+      <Campo rotulo="Lembrete" dica={google.conectado ? "O aviso chega no celular pelo Google Agenda." : null}>
+        <select value={f.lembrete_min ?? ""} onChange={(e) => setF({ ...f, lembrete_min: e.target.value === "" ? null : Number(e.target.value) })}>
+          {LEMBRETES.map(([m, t]) => <option key={t} value={m ?? ""}>{t}</option>)}
+        </select>
+      </Campo>
+      <Campo rotulo="Observações"><textarea rows={2} value={f.observacoes} onChange={set("observacoes")} placeholder="Ex.: protocolo, telefone, o que levar" /></Campo>
     </Modal>
   );
 }
