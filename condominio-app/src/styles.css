@@ -541,3 +541,5 @@ fieldset.sem-borda { border: 0; padding: 0; margin: 0; }
   .tut-player, .tut-player.celular { grid-template-columns: 1fr; }
   .tut-player.celular video { max-height: 64vh; width: auto; max-width: 100%; margin: 0 auto; display: block; }
 }
+.modal-largo:has(.tut-player) { width: min(1160px, 100%); }
+.modal-largo:has(.tut-player.celular) { width: min(760px, 100%); }

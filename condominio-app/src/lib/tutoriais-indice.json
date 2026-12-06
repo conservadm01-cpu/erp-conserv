@@ -1,5 +1,30 @@
 [
   {
+    "id": "primeiro-acesso",
+    "titulo": "Primeiro acesso: criar a conta e entrar no condomínio",
+    "descricao": "Como criar seu login com e-mail e senha e pedir acesso ao seu condomínio com o código de convite.",
+    "grupo": "Primeiros passos",
+    "papeis": [
+      "todos"
+    ],
+    "tela": "desktop",
+    "duracao": 74,
+    "capitulos": [
+      {
+        "t": 7,
+        "titulo": "Criar conta"
+      },
+      {
+        "t": 31,
+        "titulo": "Código de convite"
+      },
+      {
+        "t": 49,
+        "titulo": "Aprovação"
+      }
+    ]
+  },
+  {
     "id": "reservas",
     "titulo": "Reservar o salão, a churrasqueira e outras áreas comuns",
     "descricao": "Como ver o calendário, fazer uma reserva e acompanhar a aprovação do síndico.",
@@ -11,7 +36,7 @@
     "duracao": 69,
     "capitulos": [
       {
-        "t": 7,
+        "t": 6,
         "titulo": "Calendário"
       },
       {
@@ -25,6 +50,307 @@
       {
         "t": 46,
         "titulo": "Minhas reservas"
+      }
+    ]
+  },
+  {
+    "id": "comunicados-chat",
+    "titulo": "Comunicados e chat com WhatsApp",
+    "descricao": "Como a gestão publica avisos oficiais e como todos conversam pelo chat, com aviso no WhatsApp.",
+    "grupo": "Moradores",
+    "papeis": [
+      "todos"
+    ],
+    "tela": "desktop",
+    "duracao": 66,
+    "capitulos": [
+      {
+        "t": 7,
+        "titulo": "Comunicados"
+      },
+      {
+        "t": 30,
+        "titulo": "Chat"
+      },
+      {
+        "t": 53,
+        "titulo": "Conversa direta"
+      }
+    ]
+  },
+  {
+    "id": "ocorrencias",
+    "titulo": "Ocorrências: registrar um problema e acompanhar a resposta",
+    "descricao": "O morador registra o problema com foto; a gestão responde, muda o andamento e pode mandar para a equipe.",
+    "grupo": "Moradores",
+    "papeis": [
+      "todos"
+    ],
+    "tela": "desktop",
+    "duracao": 59,
+    "capitulos": [
+      {
+        "t": 7,
+        "titulo": "Nova ocorrência"
+      },
+      {
+        "t": 31,
+        "titulo": "Visão do síndico"
+      }
+    ]
+  },
+  {
+    "id": "prestadores",
+    "titulo": "Prestadores de serviço indicados pelos vizinhos",
+    "descricao": "Encontrar um profissional, pedir um horário e avaliar. E como o prestador publica trabalhos e agenda.",
+    "grupo": "Moradores",
+    "papeis": [
+      "todos",
+      "prestador"
+    ],
+    "tela": "desktop",
+    "duracao": 68,
+    "capitulos": [
+      {
+        "t": 8,
+        "titulo": "Encontrar"
+      },
+      {
+        "t": 23,
+        "titulo": "Pedir horário"
+      },
+      {
+        "t": 35,
+        "titulo": "Avaliar"
+      },
+      {
+        "t": 47,
+        "titulo": "Para o prestador"
+      }
+    ]
+  },
+  {
+    "id": "sindico-configurar",
+    "titulo": "Síndico: configurar o condomínio e aprovar os moradores",
+    "descricao": "Código de convite, aprovação de cadastros, papéis de cada pessoa e espaços com regras de reserva.",
+    "grupo": "Síndico e gestão",
+    "papeis": [
+      "gestao"
+    ],
+    "tela": "desktop",
+    "duracao": 62,
+    "capitulos": [
+      {
+        "t": 6,
+        "titulo": "Convite"
+      },
+      {
+        "t": 19,
+        "titulo": "Aprovar cadastros"
+      },
+      {
+        "t": 26,
+        "titulo": "Papéis"
+      },
+      {
+        "t": 35,
+        "titulo": "Espaços"
+      }
+    ]
+  },
+  {
+    "id": "manutencao",
+    "titulo": "Agenda de manutenção e aprovação de reservas",
+    "descricao": "Programar serviços que se repetem sozinhos, usando o checklist de manutenção obrigatória, e aprovar reservas.",
+    "grupo": "Síndico e gestão",
+    "papeis": [
+      "gestao"
+    ],
+    "tela": "desktop",
+    "duracao": 56,
+    "capitulos": [
+      {
+        "t": 7,
+        "titulo": "Agendar serviço"
+      },
+      {
+        "t": 35,
+        "titulo": "Serviços programados"
+      },
+      {
+        "t": 42,
+        "titulo": "Aprovar reservas"
+      }
+    ]
+  },
+  {
+    "id": "equipe-rotinas",
+    "titulo": "Equipe e rotinas: organizar as tarefas dos colaboradores",
+    "descricao": "Cadastrar colaboradores, criar rotinas com checklist, acompanhar a agenda do dia e o desempenho.",
+    "grupo": "Equipe do condomínio",
+    "papeis": [
+      "gestao"
+    ],
+    "tela": "desktop",
+    "duracao": 82,
+    "capitulos": [
+      {
+        "t": 7,
+        "titulo": "Colaboradores"
+      },
+      {
+        "t": 24,
+        "titulo": "Rotinas"
+      },
+      {
+        "t": 55,
+        "titulo": "Agenda do dia"
+      },
+      {
+        "t": 63,
+        "titulo": "Semana e desempenho"
+      }
+    ]
+  },
+  {
+    "id": "minhas-tarefas",
+    "titulo": "Minhas tarefas: para porteiros, zeladores e equipe",
+    "descricao": "Como o colaborador vê as tarefas do dia no celular e marca cada uma com checklist, foto e observação.",
+    "grupo": "Equipe do condomínio",
+    "papeis": [
+      "equipe"
+    ],
+    "tela": "celular",
+    "duracao": 53,
+    "capitulos": [
+      {
+        "t": 7,
+        "titulo": "Minhas tarefas"
+      },
+      {
+        "t": 17,
+        "titulo": "Registrar"
+      },
+      {
+        "t": 33,
+        "titulo": "Não deu para fazer"
+      }
+    ]
+  },
+  {
+    "id": "documentos",
+    "titulo": "Documentos e vencimentos",
+    "descricao": "Guardar AVCB, seguro, contratos e atas, receber alerta antes de vencer e escolher o que os moradores veem.",
+    "grupo": "Síndico e gestão",
+    "papeis": [
+      "gestao",
+      "todos"
+    ],
+    "tela": "desktop",
+    "duracao": 49,
+    "capitulos": [
+      {
+        "t": 8,
+        "titulo": "Situação"
+      },
+      {
+        "t": 18,
+        "titulo": "Novo documento"
+      }
+    ]
+  },
+  {
+    "id": "assinatura",
+    "titulo": "Plano, assinatura e pagamento",
+    "descricao": "Acompanhar o uso do plano, pagar a mensalidade com PIX ou boleto e mudar de plano.",
+    "grupo": "Síndico e gestão",
+    "papeis": [
+      "gestao"
+    ],
+    "tela": "desktop",
+    "duracao": 43,
+    "capitulos": [
+      {
+        "t": 7,
+        "titulo": "Uso do plano"
+      },
+      {
+        "t": 16,
+        "titulo": "Faturas"
+      },
+      {
+        "t": 30,
+        "titulo": "Mudar de plano"
+      }
+    ]
+  },
+  {
+    "id": "administradora",
+    "titulo": "Portal da administradora: toda a carteira numa tela",
+    "descricao": "Acompanhar vários condomínios, agenda consolidada, comunicado em massa, documentos e equipe.",
+    "grupo": "Administradora",
+    "papeis": [
+      "administradora"
+    ],
+    "tela": "desktop",
+    "duracao": 83,
+    "capitulos": [
+      {
+        "t": 7,
+        "titulo": "Carteira"
+      },
+      {
+        "t": 33,
+        "titulo": "Agenda consolidada"
+      },
+      {
+        "t": 40,
+        "titulo": "Comunicado em massa"
+      },
+      {
+        "t": 50,
+        "titulo": "Documentos"
+      },
+      {
+        "t": 57,
+        "titulo": "Equipe"
+      },
+      {
+        "t": 64,
+        "titulo": "Abrir um condomínio"
+      }
+    ]
+  },
+  {
+    "id": "admin-app",
+    "titulo": "Administração do app: clientes, cobrança e vendas",
+    "descricao": "Para quem vende o app: painel de receita, clientes, cobrança automática, funil de vendas e planos.",
+    "grupo": "Dono do app",
+    "papeis": [
+      "dono"
+    ],
+    "tela": "desktop",
+    "duracao": 59,
+    "capitulos": [
+      {
+        "t": 7,
+        "titulo": "Painel"
+      },
+      {
+        "t": 14,
+        "titulo": "Clientes"
+      },
+      {
+        "t": 27,
+        "titulo": "Financeiro"
+      },
+      {
+        "t": 37,
+        "titulo": "Vendas"
+      },
+      {
+        "t": 46,
+        "titulo": "Planos"
       }
     ]
   }

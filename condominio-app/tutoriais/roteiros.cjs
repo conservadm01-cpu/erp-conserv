@@ -472,8 +472,13 @@ module.exports = [
         await t.clicar(t.p.locator(".lateral nav button", { hasText: "Clientes" }));
         await t.clicar(t.p.locator("tr", { hasText: "Jardim das Flores" }), { depois: 900 });
       } },
-      { fala: "Aqui você muda o plano, dá desconto, prorroga o teste ou suspende o acesso.", acao: async (t) => { await t.esperar(800); await t.clicar(t.modal().getByLabel("Fechar")); } },
+      { fala: "Aqui você muda o plano, dá desconto, prorroga o teste ou suspende o acesso.", acao: async (t) => {
+        await t.apontar(t.modal().locator("select").first()); await t.soltar();
+        await t.apontar(t.modal().getByRole("button", { name: /Prorrogar teste/ })); await t.soltar();
+        await t.apontar(t.modal().getByRole("button", { name: "Suspender" })); await t.soltar();
+      } },
       { capitulo: "Financeiro", fala: "No Financeiro, o botão Emitir cobranças gera os boletos e PIX de todas as faturas abertas pelo Asaas. Quando o cliente paga, a baixa é automática.", acao: async (t) => {
+        await t.p.keyboard.press("Escape"); await t.esperar(300);
         await t.clicar(t.p.locator(".lateral nav button", { hasText: "Financeiro" }));
         await t.clicar(t.p.getByRole("button", { name: /Emitir cobranças/ }), { depois: 1300 });
       } },

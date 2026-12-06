@@ -415,6 +415,22 @@ justificativa; cada rotina tem um único registro por dia.
 
 ---
 
+## 6.8 Tutoriais em vídeo
+
+São 13 vídeos curtos, entre 45 s e 1min30, narrados em português, que mostram cada
+função do app passo a passo. Eles estão em `public/tutoriais/`.
+
+Onde aparecem:
+- no menu de quem entrou, em **Tutoriais em vídeo**. Em "Para você" ficam os vídeos do papel da pessoa: morador, síndico, equipe, administradora ou dono;
+- no portal da administradora e no painel do prestador;
+- numa página pública em `#/tutoriais`, com link na tela de entrada.
+
+Cada vídeo tem capítulos clicáveis e legendas.
+
+Os vídeos são gravados automaticamente a partir do modo demonstração, e a voz é
+sintética, gerada no próprio computador. Quando uma tela mudar, rode de novo
+`node tutoriais/gravador.cjs`. O passo a passo está em [`tutoriais/README.md`](tutoriais/README.md).
+
 ## 7. Estrutura
 
 ```

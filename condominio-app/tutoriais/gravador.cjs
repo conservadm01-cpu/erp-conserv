@@ -23,7 +23,7 @@ const TMP = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), "tutoria
 
 const TELAS = {
   desktop: { viewport: { width: 1280, height: 720 }, video: { width: 1280, height: 720 }, escala: 1 },
-  celular: { viewport: { width: 390, height: 693 }, video: { width: 780, height: 1386 }, escala: 2, celular: true },
+  celular: { viewport: { width: 412, height: 732 }, video: { width: 412, height: 732 }, escala: 2, celular: true },
 };
 
 // ---------- Camada visual injetada na página: cursor, destaque, legenda, vinhetas ----------
@@ -34,7 +34,7 @@ const CAMADA = () => {
   .tut-clique{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(245,180,0,.45);z-index:2147483646;pointer-events:none;animation:tutclique .5s ease-out forwards}
   @keyframes tutclique{from{transform:scale(.3);opacity:1}to{transform:scale(1.6);opacity:0}}
   #tut-anel{position:fixed;border:3px solid #f5b400;border-radius:12px;box-shadow:0 0 0 6px rgba(245,180,0,.25);z-index:2147483645;pointer-events:none;opacity:0;transition:all .3s}
-  #tut-legenda{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:min(86vw,1000px);background:rgba(16,32,28,.92);color:#fff;font:600 21px/1.4 system-ui,sans-serif;padding:12px 22px;border-radius:14px;z-index:2147483644;pointer-events:none;text-align:center;opacity:0;transition:opacity .25s}
+  #tut-legenda{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:min(86vw,1000px);background:rgba(16,32,28,.92);color:#fff;font:600 21px/1.4 system-ui,sans-serif;padding:12px 22px;border-radius:14px;z-index:2147483644;pointer-events:none;text-align:center;opacity:0;transition:opacity .25s}
   #tut-capitulo{position:fixed;left:50%;transform:translateX(-50%);top:10px;background:#f5b400;color:#1d1b0f;font:700 13px/1 system-ui,sans-serif;padding:7px 11px;border-radius:99px;z-index:2147483644;pointer-events:none;opacity:0;transition:opacity .25s;letter-spacing:.02em}
   #tut-vinheta{position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;text-align:center;padding:40px;background:linear-gradient(135deg,#0f5c4d,#10201c);color:#fff;font-family:system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .45s}
   #tut-vinheta.on{opacity:1}
@@ -230,7 +230,8 @@ async function gravar(navegador, r, numero) {
     "-c:v", "libx264", "-preset", "slow", "-crf", "28", "-tune", "stillimage", "-c:a", "aac", "-b:a", "80k", "-ac", "1",
     "-movflags", "+faststart", mp4);
   execFileSync("ffmpeg", args);
-  execFileSync("ffmpeg", ["-y", "-v", "error", "-ss", "3", "-i", mp4, "-frames:v", "1", "-vf", tela.celular ? "scale=360:-2" : "scale=640:-2", "-q:v", "4", path.join(SAIDA, `${r.id}.jpg`)]);
+  // capa: um quadro do meio do vídeo (mostra o app, não a vinheta)
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-ss", (total * 0.4).toFixed(1), "-i", mp4, "-frames:v", "1", "-vf", tela.celular ? "scale=360:-2" : "scale=640:-2", "-q:v", "4", path.join(SAIDA, `${r.id}.jpg`)]);
 
   // legendas (WebVTT) para acessibilidade
   const hms = (s) => new Date(s * 1000).toISOString().slice(11, 23);
