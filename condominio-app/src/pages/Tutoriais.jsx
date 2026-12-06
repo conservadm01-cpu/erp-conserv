@@ -62,7 +62,31 @@ export default function Tutoriais({ papeis = ["todos"], publica = false }) {
 function Player({ video, aoFechar }) {
   const ref = useRef(null);
   const [agora, setAgora] = useState(0);
+  const [semSom, setSemSom] = useState(false);
   useEffect(() => setAgora(0), [video]);
+
+  // Tenta tocar com som. Se o navegador bloquear o som automático,
+  // toca sem som e mostra um botão grande para ativar a narração.
+  useEffect(() => {
+    const v = ref.current;
+    if (!video || !v) return;
+    v.muted = false;
+    v.volume = 1;
+    setSemSom(false);
+    v.play().catch(() => {
+      v.muted = true;
+      setSemSom(true);
+      v.play().catch(() => {});
+    });
+  }, [video]);
+  const ativarSom = () => {
+    const v = ref.current;
+    if (!v) return;
+    v.muted = false;
+    v.volume = 1;
+    v.play().catch(() => {});
+    setSemSom(false);
+  };
   if (!video) return null;
   const caps = video.capitulos || [];
   const atual = caps.reduce((k, c, i) => (agora >= c.t ? i : k), -1);
@@ -71,12 +95,16 @@ function Player({ video, aoFechar }) {
   return (
     <Modal titulo={video.titulo} aberto aoFechar={aoFechar} largo>
       <div className={`tut-player ${video.tela === "celular" ? "celular" : ""}`}>
-        <video ref={ref} key={video.id} controls autoPlay playsInline preload="metadata" poster={`${PASTA}${video.id}.jpg`}
-          onTimeUpdate={(e) => setAgora(e.currentTarget.currentTime)}>
+        <div className="tut-video">
+        <video ref={ref} key={video.id} controls playsInline preload="auto" poster={`${PASTA}${video.id}.jpg`}
+          onTimeUpdate={(e) => setAgora(e.currentTarget.currentTime)}
+          onVolumeChange={(e) => { if (!e.currentTarget.muted && e.currentTarget.volume > 0) setSemSom(false); }}>
           <source src={`${PASTA}${video.id}.mp4`} type="video/mp4" />
           <track kind="subtitles" srcLang="pt-BR" label="Português" src={`${PASTA}${video.id}.vtt`} />
           Seu navegador não reproduz vídeos.
         </video>
+        {semSom && <button className="tut-som" onClick={ativarSom}>🔊 Toque para ouvir a narração</button>}
+        </div>
         {caps.length > 0 && (
           <div className="tut-capitulos">
             <strong>Neste vídeo</strong>

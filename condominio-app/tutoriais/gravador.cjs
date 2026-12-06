@@ -223,11 +223,11 @@ async function gravar(navegador, r, numero) {
   const args = ["-y", "-v", "error", "-ss", corte.toFixed(2), "-i", video];
   trechos.forEach((x) => args.push("-i", x.audio));
   const filtros = trechos.map((x, i) => `[${i + 1}:a]adelay=${Math.round(x.offset * 1000)}:all=1[a${i}]`).join(";");
-  const mix = `${trechos.map((_, i) => `[a${i}]`).join("")}amix=inputs=${trechos.length}:normalize=0,apad[aud]`;
+  const mix = `${trechos.map((_, i) => `[a${i}]`).join("")}amix=inputs=${trechos.length}:normalize=0,apad,aresample=44100,loudnorm=I=-16:TP=-1.5:LRA=11[aud]`;
   const escala = tela.celular ? "scale=720:-2" : "scale=1280:-2";
   args.push("-filter_complex", `${filtros};${mix};[0:v]${escala},fps=25,format=yuv420p[v]`,
     "-map", "[v]", "-map", "[aud]", "-t", total.toFixed(2),
-    "-c:v", "libx264", "-preset", "slow", "-crf", "28", "-tune", "stillimage", "-c:a", "aac", "-b:a", "80k", "-ac", "1",
+    "-c:v", "libx264", "-preset", "slow", "-crf", "28", "-tune", "stillimage", "-c:a", "aac", "-profile:a", "aac_low", "-ar", "44100", "-ac", "2", "-b:a", "128k",
     "-movflags", "+faststart", mp4);
   execFileSync("ffmpeg", args);
   // capa: um quadro do meio do vídeo (mostra o app, não a vinheta)
