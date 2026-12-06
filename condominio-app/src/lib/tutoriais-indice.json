@@ -353,5 +353,39 @@
         "titulo": "Planos"
       }
     ]
+  },
+  {
+    "id": "jogos",
+    "titulo": "Jogos do condomínio: aprender brincando",
+    "descricao": "Cinco jogos rápidos sobre convivência, lixo, economia e conflitos, com ranking entre vizinhos e selos.",
+    "grupo": "Moradores",
+    "papeis": [
+      "todos",
+      "equipe"
+    ],
+    "tela": "desktop",
+    "duracao": 64,
+    "capitulos": [
+      {
+        "t": 7,
+        "titulo": "Os jogos"
+      },
+      {
+        "t": 20,
+        "titulo": "Quiz"
+      },
+      {
+        "t": 28,
+        "titulo": "Coleta Certa"
+      },
+      {
+        "t": 41,
+        "titulo": "Detetive e Mediador"
+      },
+      {
+        "t": 51,
+        "titulo": "Desafio"
+      }
+    ]
   }
 ]

@@ -489,4 +489,43 @@ module.exports = [
     resumoTitulo: "Negócio sob controle",
     resumo: ["Receita e clientes no painel", "Cobrança automática pelo Asaas", "Funil de vendas e planos"],
   },
+  // ---------------------------------------------------------------- 14
+  {
+    id: "jogos",
+    grupo: "Moradores",
+    papeis: ["todos", "equipe"],
+    titulo: "Jogos do condomínio: aprender brincando",
+    descricao: "Cinco jogos rápidos sobre convivência, lixo, economia e conflitos, com ranking entre vizinhos e selos.",
+    conta: "Morador",
+    inicio: "/inicio",
+    abertura: "Que tal aprender a viver melhor em condomínio jogando? Neste vídeo você conhece a aba de jogos.",
+    passos: [
+      { capitulo: "Os jogos", fala: "No menu, toque em Jogos. São cinco jogos rápidos, cada um sobre um problema do dia a dia do prédio.", acao: async (t) => { await t.menu("Jogos"); await t.rolar(250); await t.rolar(-250); } },
+      { fala: "Ao lado fica o ranking do condomínio, com o melhor resultado de cada vizinho, e os selos que você pode conquistar.", acao: async (t) => { await t.apontar(t.p.locator(".jg-ranking")); await t.soltar(); await t.apontar(t.p.locator(".jg-selos")); await t.soltar(); } },
+      { capitulo: "Quiz", fala: "No Quiz do Bom Vizinho, escolha a melhor atitude em cada situação. Cada resposta traz uma dica prática e mostra qual parte do app ajuda.", acao: async (t) => {
+        await t.clicar(t.p.locator(".jg-card", { hasText: "Quiz" }));
+        await t.clicar(t.p.locator(".jg-opcao").nth(1), { depois: 1800 });
+      } },
+      { capitulo: "Coleta Certa", fala: "Na Coleta Certa, você corre contra o relógio para mandar cada item para a lixeira certa. Óleo e pilha vão para o descarte especial!", acao: async (t) => {
+        await t.clicar(t.p.getByLabel("Voltar aos jogos"));
+        await t.clicar(t.p.locator(".jg-card", { hasText: "Coleta" }));
+        for (let i = 0; i < 3; i++) { await t.clicar(t.p.locator(".jg-lixeira").nth(i + 1), { depois: 1500 }); }
+      } },
+      { capitulo: "Detetive e Mediador", fala: "No Detetive da Economia, você investiga o que é desperdício de água e luz. E no Mediador de Conflitos, escolhe como agir com o vizinho e vê a harmonia do prédio subir ou cair.", acao: async (t) => {
+        await t.clicar(t.p.getByLabel("Voltar aos jogos"));
+        await t.clicar(t.p.locator(".jg-card", { hasText: "Detetive" }));
+        await t.clicar(t.p.locator(".jg-pista").first());
+        await t.clicar(t.p.locator(".jg-pop-botoes button").first(), { depois: 1500 });
+        await t.clicar(t.p.locator(".jg-pop > .jg-botao"));
+      } },
+      { capitulo: "Desafio", fala: "No fim de cada jogo, você vê os pontos e a sua posição no ranking. E pode desafiar os vizinhos no chat do condomínio!", acao: async (t) => {
+        await t.clicar(t.p.getByLabel("Voltar aos jogos"));
+        await t.clicar(t.p.locator(".jg-card", { hasText: "Mediador" }));
+        await t.clicar(t.p.locator(".jg-opcao").first(), { depois: 1300 });
+      } },
+    ],
+    encerramento: "Divirta-se, aprenda e ajude o seu condomínio a ser um lugar melhor!",
+    resumoTitulo: "Bora jogar!",
+    resumo: ["Cinco jogos de dois a três minutos", "Dicas práticas a cada resposta", "Ranking entre vizinhos e selos"],
+  },
 ];

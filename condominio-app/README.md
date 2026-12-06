@@ -417,7 +417,7 @@ justificativa; cada rotina tem um único registro por dia.
 
 ## 6.8 Tutoriais em vídeo
 
-São 13 vídeos curtos, entre 45 s e 1min30, narrados em português, que mostram cada
+São 14 vídeos curtos, entre 45 s e 1min30, narrados em português, que mostram cada
 função do app passo a passo. Eles estão em `public/tutoriais/`.
 
 Onde aparecem:
@@ -430,6 +430,28 @@ Cada vídeo tem capítulos clicáveis e legendas.
 Os vídeos são gravados automaticamente a partir do modo demonstração, e a voz é
 sintética, gerada no próprio computador. Quando uma tela mudar, rode de novo
 `node tutoriais/gravador.cjs`. O passo a passo está em [`tutoriais/README.md`](tutoriais/README.md).
+
+## 6.9 Jogos do condomínio
+
+O menu **Jogos** tem cinco jogos rápidos, de 1 a 3 minutos cada. Todos são sobre problemas
+reais de quem mora em condomínio, e cada resposta ensina algo prático:
+
+| Jogo | O que ensina |
+|---|---|
+| 🧠 Quiz do Bom Vizinho | Barulho, garagem, pets, obras, mudança, assembleia. Cada resposta mostra qual função do app ajuda |
+| ♻️ Coleta Certa | Separação do lixo contra o relógio, incluindo descarte especial (óleo, pilha, lâmpada, remédio) |
+| 🔍 Detetive da Economia | Achar desperdício de água e luz no apartamento e nas áreas comuns, o que reduz a taxa do condomínio |
+| 🕊️ Mediador de Conflitos | Escolher como agir em 7 conflitos clássicos, com um medidor de "harmonia do prédio" |
+| 🧩 Memória das Soluções | Jogo da memória que liga cada problema à solução no app |
+
+O ranking do condomínio soma o melhor resultado de cada morador em cada jogo, no
+mês ou desde sempre. Há também 6 selos para conquistar. No fim de cada jogo, um
+botão posta um desafio no chat geral.
+
+As pontuações ficam na tabela `jogo_partidas` (`supabase/migracoes/2026-12-jogos.sql`):
+- cada pessoa só registra as próprias partidas;
+- só os vizinhos do mesmo condomínio veem o ranking;
+- a pontuação não pode ser alterada depois de registrada.
 
 ## 7. Estrutura
 

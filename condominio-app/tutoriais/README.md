@@ -31,6 +31,7 @@ ser refeitos em minutos, iguais ao app.
 | 11 | `assinatura` | Síndico: plano, faturas e pagamento |
 | 12 | `administradora` | Administradoras: portal da carteira |
 | 13 | `admin-app` | Dono do app: clientes, cobrança, vendas |
+| 14 | `jogos` | Todos: os jogos do condomínio, o ranking e os selos |
 
 ## Como gerar de novo
 

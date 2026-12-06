@@ -212,6 +212,13 @@ function semear() {
       administradoras,
       administradora_membros,
       documentos,
+      jogo_partidas: [
+        { id: uid(), condominio_id: C, user_id: U.moradora2, jogo: "quiz", pontos: 90, acertos: 9, total: 10, criado_em: emDias(-2, 20) },
+        { id: uid(), condominio_id: C, user_id: U.moradora2, jogo: "lixo", pontos: 131, acertos: 14, total: 17, criado_em: emDias(-1, 21) },
+        { id: uid(), condominio_id: C, user_id: U.sindico, jogo: "conflitos", pontos: 200, acertos: 6, total: 7, criado_em: emDias(-3, 19) },
+        { id: uid(), condominio_id: C, user_id: U.porteiro, jogo: "desperdicio", pontos: 175, acertos: 12, total: 14, criado_em: emDias(-1, 14) },
+        { id: uid(), condominio_id: C, user_id: U.zelador, jogo: "memoria", pontos: 152, acertos: 8, total: 12, criado_em: emDias(0, 9) },
+      ],
       comunicados: [
         { id: uid(), condominio_id: C, autor_id: U.sindico, titulo: "Assembleia Geral Ordinária", corpo: "Convocamos todos os condôminos para a AGO no dia 15, às 19h30, no salão de festas. Pauta: prestação de contas, previsão orçamentária e eleição do conselho.", fixado: true, criado_em: emDias(-2, 10) },
         { id: uid(), condominio_id: C, autor_id: U.sindico, titulo: "Limpeza da caixa d'água", corpo: "Na próxima terça, das 8h às 14h, o abastecimento de água será interrompido para a limpeza semestral das caixas d'água. Reservem água.", fixado: false, criado_em: emDias(-1, 9) },
@@ -384,6 +391,7 @@ export function criarBackendDemo() {
     prestador_horarios: () => ({ status: "livre" }),
     tarefas: () => ({ criado_por: eu(), prioridade: "normal", checklist: [], exige_foto: false }),
     documentos: () => ({ criado_por: eu(), publico: false }),
+    jogo_partidas: () => ({ user_id: eu() }),
     colaboradores: () => ({ ativo: true, vinculo: "proprio", dias_semana: [1, 2, 3, 4, 5] }),
     rotinas: () => ({ ativa: true, checklist: [], exige_foto: false, frequencia: "diaria", dias_semana: [1, 2, 3, 4, 5], inicio: dataISO(new Date()) }),
     tarefa_execucoes: () => ({ status: "feita", checklist: [] }),
@@ -697,6 +705,7 @@ export function criarBackendDemo() {
       let r = filtrar(tab(tabela), where).map((x) => ({ ...x }));
       // Imita o RLS onde a tela depende dele.
       const gestorDe = (c) => ["sindico", "subsindico", "administradora"].includes(membroAtivo(c)?.papel);
+      if (tabela === "jogo_partidas") r = r.filter((x) => membroAtivo(x.condominio_id));
       if (tabela === "documentos") r = r.filter((d) => d.publico || gestorDe(d.condominio_id));
       if (["colaboradores", "rotinas", "tarefas", "tarefa_execucoes"].includes(tabela))
         r = r.filter((x) => ["sindico", "subsindico", "administradora", "porteiro", "funcionario"].includes(membroAtivo(x.condominio_id)?.papel));
