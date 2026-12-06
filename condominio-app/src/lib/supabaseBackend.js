@@ -88,6 +88,23 @@ export function criarBackendSupabase(url, chave) {
       ok(await sb.storage.from("arquivos").upload(caminho, arquivo, { contentType: arquivo.type }));
       return sb.storage.from("arquivos").getPublicUrl(caminho).data.publicUrl;
     },
+    // Arquivos pessoais (Minha pasta): bucket privado, guardado como "privado:<caminho>".
+    async enviarArquivoPrivado(arquivo, userId) {
+      const ext = (arquivo.name.split(".").pop() || "bin").toLowerCase();
+      const caminho = `${userId}/${crypto.randomUUID()}.${ext}`;
+      ok(await sb.storage.from("privado").upload(caminho, arquivo, { contentType: arquivo.type }));
+      return `privado:${caminho}`;
+    },
+    // Endereço para abrir um arquivo: os privados ganham um link assinado de 5 minutos.
+    async urlArquivo(ref) {
+      if (!ref || !ref.startsWith("privado:")) return ref;
+      const { data, error } = await sb.storage.from("privado").createSignedUrl(ref.slice(8), 300);
+      if (error) throw error;
+      return data.signedUrl;
+    },
+    async apagarArquivoPrivado(ref) {
+      if (ref?.startsWith("privado:")) await sb.storage.from("privado").remove([ref.slice(8)]);
+    },
     // Avisa quando a tabela muda (o RLS garante que só chegam linhas visíveis).
     ouvir(tabela, condominioId, cb) {
       const canal = sb

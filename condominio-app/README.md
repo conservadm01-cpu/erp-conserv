@@ -463,6 +463,18 @@ As pontuações ficam na tabela `jogo_partidas` (`supabase/migracoes/2026-12-jog
 - só os vizinhos do mesmo condomínio veem o ranking;
 - a pontuação não pode ser alterada depois de registrada.
 
+## 6.10 Minha pasta (contas e documentos do morador)
+
+Cada pessoa tem uma pasta **privada** no menu **Minha pasta**:
+
+- **Contas da casa:** condomínio, água, luz, gás, internet, celular/TV, IPTU, aluguel, seguro. Cada conta tem valor, vencimento, código de barras ou PIX copia e cola (copia com um toque), boleto anexado e situação: *vence em N dias*, *vence hoje*, *vencida há N dias* ou *paga em DD/MM*. Ao **marcar como paga** dá para anexar o comprovante; se a conta é fixa, a do mês seguinte é criada sozinha. Navegação por mês, com o total a pagar, o total pago e as vencidas.
+- **Documentos:** planta do imóvel, escritura, contratos, documentos pessoais (RG, CNH), veículo, garantias e notas, manuais, seguros, saúde e pet. PDF ou foto, com validade opcional e aviso 30 dias antes de vencer.
+- **Lembrete no Início** quando há conta vencida ou vencendo em até 3 dias.
+
+**Privacidade:** as tabelas `minhas_contas` e `meus_documentos` só têm política para o próprio dono (`user_id = auth.uid()`). Síndico, administradora e equipe da plataforma não leem. Os arquivos vão para o bucket **`privado`** (não público), na pasta do usuário, e o app abre cada um com um link assinado que vale 5 minutos.
+
+Instalação em um projeto já existente: rode `supabase/migracoes/2026-12-minha-pasta.sql` no SQL Editor (já está no `schema.sql` para instalações novas).
+
 ## 7. Estrutura
 
 ```

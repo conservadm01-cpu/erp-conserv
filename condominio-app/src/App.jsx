@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Home, Megaphone, CalendarDays, MessageCircle, Video, Wrench, AlertTriangle, Settings, User,
-  Menu, LogOut, Building2, Briefcase, FlaskConical, Shield, Lock, Hourglass, ClipboardList, FileText, BriefcaseBusiness, PlayCircle, Gamepad2,
+  Menu, LogOut, Building2, Briefcase, FlaskConical, Shield, Lock, Hourglass, ClipboardList, FileText, BriefcaseBusiness, PlayCircle, Gamepad2, FolderLock,
 } from "lucide-react";
 import { backend } from "./lib/backend.js";
 import { armazenamento } from "./lib/armazenamento.js";
@@ -25,6 +25,7 @@ import AdminLayout from "./pages/admin/AdminLayout.jsx";
 import EquipeTarefas from "./pages/EquipeTarefas.jsx";
 import Documentos from "./pages/Documentos.jsx";
 import Tutoriais from "./pages/Tutoriais.jsx";
+import MinhaPasta from "./pages/MinhaPasta.jsx";
 import Jogos from "./pages/Jogos.jsx";
 import PortalAdministradora from "./pages/adm/PortalAdministradora.jsx";
 
@@ -246,6 +247,7 @@ function Condominio({ usuario, perfil, privados, vinculo, condo, condominios, at
     ["ocorrencias", "Ocorrências", AlertTriangle],
     ...(ehEquipe ? [["tarefas", ehGestor ? "Equipe e tarefas" : "Minhas tarefas", ClipboardList]] : []),
     ["documentos", "Documentos", FileText],
+    ["pasta", "Minha pasta", FolderLock],
     ["jogos", "Jogos", Gamepad2],
     ...(ehGestor ? [["gestao", "Gestão", Settings, membros.filter((m) => m.status === "pendente").length]] : []),
     ["perfil", "Meu perfil", User],
@@ -253,7 +255,7 @@ function Condominio({ usuario, perfil, privados, vinculo, condo, condominios, at
     ...(temPortal ? [["adm", "Portal da administradora", BriefcaseBusiness]] : []),
     ...(papelAdmin ? [["admin", "Administração do app", Shield]] : []),
   ];
-  const paginas = { inicio: Inicio, comunicados: Comunicados, agenda: Agenda, chat: Chat, cameras: Cameras, prestadores: Prestadores, ocorrencias: Ocorrencias, gestao: ehGestor ? Gestao : Inicio, perfil: Perfil, tarefas: ehEquipe ? EquipeTarefas : Inicio, documentos: Documentos, tutoriais: TutoriaisDoCondominio, jogos: Jogos };
+  const paginas = { inicio: Inicio, comunicados: Comunicados, agenda: Agenda, chat: Chat, cameras: Cameras, prestadores: Prestadores, ocorrencias: Ocorrencias, gestao: ehGestor ? Gestao : Inicio, perfil: Perfil, tarefas: ehEquipe ? EquipeTarefas : Inicio, documentos: Documentos, tutoriais: TutoriaisDoCondominio, jogos: Jogos, pasta: MinhaPasta };
   const Pagina = paginas[rota] || Inicio;
   const navegar = (r) => {
     ir(r);

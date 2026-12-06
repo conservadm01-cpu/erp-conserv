@@ -7,7 +7,7 @@ import { armazenamento } from "./armazenamento.js";
 import { MODELOS_ROTINA, ocorreEm, somarDias } from "./rotinas.js";
 import { dataISO } from "./util.js";
 
-const CHAVE = "condominio-facil-demo-v4";
+const CHAVE = "condominio-facil-demo-v5";
 const uid = () => crypto.randomUUID();
 const agora = () => new Date().toISOString();
 const emDias = (d, h = 0, m = 0) => {
@@ -223,6 +223,26 @@ function semear() {
         { id: uid(), condominio_id: C, user_id: U.sindico, jogo: "portaria", pontos: 185, acertos: 21, total: 21, criado_em: emDias(-1, 22) },
         { id: uid(), condominio_id: C, user_id: U.porteiro, jogo: "apagaluz", pontos: 140, acertos: 30, total: 32, criado_em: emDias(-2, 3) },
       ],
+      // Minha pasta (privada) do Bruno: contas da casa e documentos.
+      minhas_contas: (() => {
+        const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return dataISO(x); };
+        const c = (tipo, descricao, valor, venc, pago, extra = {}) => ({ id: uid(), user_id: U.morador, tipo, descricao, valor, vencimento: d(venc), pago_em: pago == null ? null : d(pago), codigo: null, boleto_url: null, comprovante_url: null, recorrente: true, criado_em: emDias(-40), ...extra });
+        return [
+          c("condominio", "Condomínio Residencial Jardins", 680, 4, null, { codigo: "34191.79001 01043.510047 91020.150008 1 99990000068000" }),
+          c("luz", "Enel", 214.37, -6, -8),
+          c("agua", "Sabesp", 96.4, -3, null, { codigo: "82640000000-4 96400097001-3 21220241205-1 00000000000-0" }),
+          c("internet", "Fibra 500 mega", 119.9, 12, null),
+          c("iptu", "IPTU parcela 11/12", 158.2, 2, null, { recorrente: false }),
+          c("condominio", "Condomínio Residencial Jardins", 680, -26, -27),
+          c("luz", "Enel", 198.12, -36, -37),
+        ];
+      })(),
+      meus_documentos: [
+        { id: uid(), user_id: U.morador, titulo: "Planta do apartamento 101", categoria: "planta", arquivo_url: "./demo-planta.svg", validade: null, observacoes: "Planta baixa entregue pela construtora (62 m²).", criado_em: emDias(-90) },
+        { id: uid(), user_id: U.morador, titulo: "Contrato de compra e venda", categoria: "contrato", arquivo_url: null, validade: null, observacoes: "Original guardado na gaveta do escritório.", criado_em: emDias(-90) },
+        { id: uid(), user_id: U.morador, titulo: "Garantia da geladeira", categoria: "garantia", arquivo_url: null, validade: (() => { const x = new Date(); x.setDate(x.getDate() + 20); return dataISO(x); })(), observacoes: "Nota fiscal nº 4521, loja do centro.", criado_em: emDias(-345) },
+        { id: uid(), user_id: U.morador, titulo: "Manual do aquecedor a gás", categoria: "manual", arquivo_url: null, validade: null, observacoes: "Manutenção anual recomendada.", criado_em: emDias(-60) },
+      ],
       comunicados: [
         { id: uid(), condominio_id: C, autor_id: U.sindico, titulo: "Assembleia Geral Ordinária", corpo: "Convocamos todos os condôminos para a AGO no dia 15, às 19h30, no salão de festas. Pauta: prestação de contas, previsão orçamentária e eleição do conselho.", fixado: true, criado_em: emDias(-2, 10) },
         { id: uid(), condominio_id: C, autor_id: U.sindico, titulo: "Limpeza da caixa d'água", corpo: "Na próxima terça, das 8h às 14h, o abastecimento de água será interrompido para a limpeza semestral das caixas d'água. Reservem água.", fixado: false, criado_em: emDias(-1, 9) },
@@ -396,6 +416,8 @@ export function criarBackendDemo() {
     tarefas: () => ({ criado_por: eu(), prioridade: "normal", checklist: [], exige_foto: false }),
     documentos: () => ({ criado_por: eu(), publico: false }),
     jogo_partidas: () => ({ user_id: eu() }),
+    minhas_contas: () => ({ user_id: eu(), recorrente: true }),
+    meus_documentos: () => ({ user_id: eu() }),
     colaboradores: () => ({ ativo: true, vinculo: "proprio", dias_semana: [1, 2, 3, 4, 5] }),
     rotinas: () => ({ ativa: true, checklist: [], exige_foto: false, frequencia: "diaria", dias_semana: [1, 2, 3, 4, 5], inicio: dataISO(new Date()) }),
     tarefa_execucoes: () => ({ status: "feita", checklist: [] }),
@@ -709,6 +731,7 @@ export function criarBackendDemo() {
       let r = filtrar(tab(tabela), where).map((x) => ({ ...x }));
       // Imita o RLS onde a tela depende dele.
       const gestorDe = (c) => ["sindico", "subsindico", "administradora"].includes(membroAtivo(c)?.papel);
+      if (["minhas_contas", "meus_documentos"].includes(tabela)) r = r.filter((x) => x.user_id === eu());
       if (tabela === "jogo_partidas") r = r.filter((x) => membroAtivo(x.condominio_id));
       if (tabela === "documentos") r = r.filter((d) => d.publico || gestorDe(d.condominio_id));
       if (["colaboradores", "rotinas", "tarefas", "tarefa_execucoes"].includes(tabela))
@@ -768,6 +791,15 @@ export function criarBackendDemo() {
       if (tabelaDoRpc[nome]) salvar(tabelaDoRpc[nome]);
       return r;
     },
+    async enviarArquivoPrivado(arquivo) {
+      return this.enviarArquivo(arquivo);
+    },
+    async urlArquivo(ref) {
+      // data: URLs não abrem em nova aba; vira um blob: temporário.
+      if (ref?.startsWith("data:")) return URL.createObjectURL(await (await fetch(ref)).blob());
+      return ref;
+    },
+    async apagarArquivoPrivado() {},
     async enviarArquivo(arquivo) {
       // No demo o arquivo vira data URL (fica no navegador). Imagens são reduzidas para caber.
       if (arquivo.type?.startsWith("image/")) return await reduzirImagem(arquivo, 900);

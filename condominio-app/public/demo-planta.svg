@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" font-family="Arial, sans-serif">
+  <rect width="640" height="440" fill="#f8fafc"/>
+  <text x="320" y="30" text-anchor="middle" font-size="18" font-weight="bold" fill="#0f172a">Apartamento 101 — Planta baixa (exemplo) · 62 m²</text>
+  <g fill="none" stroke="#1e293b" stroke-width="6">
+    <rect x="40" y="50" width="560" height="360"/>
+    <line x1="300" y1="50" x2="300" y2="250"/>
+    <line x1="40" y1="250" x2="420" y2="250"/>
+    <line x1="420" y1="250" x2="420" y2="410"/>
+    <line x1="200" y1="250" x2="200" y2="410"/>
+    <line x1="450" y1="50" x2="450" y2="180"/>
+    <line x1="450" y1="180" x2="600" y2="180"/>
+  </g>
+  <g fill="#f8fafc"><rect x="250" y="246" width="40" height="8"/><rect x="140" y="246" width="40" height="8"/><rect x="296" y="180" width="8" height="40"/><rect x="416" y="300" width="8" height="40"/><rect x="500" y="176" width="40" height="8"/></g>
+  <g font-size="15" fill="#334155" text-anchor="middle">
+    <text x="170" y="150">Sala de estar / jantar</text><text x="170" y="170" font-size="12">22 m²</text>
+    <text x="375" y="120">Cozinha</text><text x="375" y="140" font-size="12">8 m²</text>
+    <text x="525" y="120">Área de serviço</text><text x="525" y="140" font-size="12">4 m²</text>
+    <text x="120" y="330">Quarto 1</text><text x="120" y="350" font-size="12">11 m²</text>
+    <text x="310" y="330">Quarto 2 (suíte)</text><text x="310" y="350" font-size="12">12 m²</text>
+    <text x="510" y="300">Banheiro</text><text x="510" y="320" font-size="12">4 m²</text>
+    <text x="525" y="240" font-size="12">Varanda</text>
+  </g>
+</svg>

@@ -4,6 +4,8 @@ import { useApp } from "../lib/contexto.js";
 import { useLista } from "../lib/hooks.js";
 import { fmtDataCurta, fmtHora, fmtRelativo, TIPOS_SERVICO } from "../lib/util.js";
 import { Selo, Vazio } from "../components/ui.jsx";
+import { diasPara, fmtDia, TIPOS_CONTA } from "./MinhaPasta.jsx";
+import { fmtMoeda } from "../lib/util.js";
 import { jogouHoje, sequenciaPalavra } from "./jogos/comum.js";
 
 export default function Inicio() {
@@ -107,6 +109,7 @@ export default function Inicio() {
         </section>
       </div>
 
+      <LembreteContas />
       <JogoDoDia />
 
       <div className="atalhos">
@@ -120,6 +123,27 @@ export default function Inicio() {
 }
 
 // Chamada diária para a Palavra do Dia (traz o morador de volta todo dia).
+// Lembrete das contas da Minha pasta que vencem em até 3 dias (ou já venceram).
+function LembreteContas() {
+  const { usuario, ir } = useApp();
+  const [contas] = useLista("minhas_contas", { where: [["user_id", "eq", usuario.id], ["pago_em", "is", null]], order: ["vencimento", "asc"] });
+  const urgentes = contas.filter((c) => !c.pago_em && diasPara(c.vencimento) <= 3);
+  if (!urgentes.length) return null;
+  const vencidas = urgentes.filter((c) => diasPara(c.vencimento) < 0).length;
+  const total = urgentes.reduce((t, c) => t + (Number(c.valor) || 0), 0);
+  const nomes = urgentes.slice(0, 3).map((c) => `${TIPOS_CONTA[c.tipo]?.[0] || "Conta"} (${fmtDia(c.vencimento).slice(0, 5)})`).join(", ");
+  return (
+    <button className={`lembrete-contas ${vencidas ? "atrasada" : ""}`} onClick={() => ir("pasta")}>
+      <span className="jdd-emoji">{vencidas ? "⚠️" : "🧾"}</span>
+      <span className="jdd-texto">
+        <strong>{vencidas ? `${vencidas} conta${vencidas > 1 ? "s" : ""} vencida${vencidas > 1 ? "s" : ""}` : "Contas vencendo"}: {fmtMoeda(total)}</strong>
+        <small>{nomes}{urgentes.length > 3 ? "…" : ""} · só você vê este aviso</small>
+      </span>
+      <span className="jdd-ir">Ver contas</span>
+    </button>
+  );
+}
+
 function JogoDoDia() {
   const { condo, usuario, ir } = useApp();
   const [minhas] = useLista("jogo_partidas", { where: [["condominio_id", "eq", condo.id], ["user_id", "eq", usuario.id]], order: ["criado_em", "desc"], limit: 60 });
