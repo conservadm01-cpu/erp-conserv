@@ -3,12 +3,13 @@ import { Check, Copy, Pencil, Plus, RefreshCw, Smartphone, Trash2, UserX, X } fr
 import { backend } from "../lib/backend.js";
 import { useApp } from "../lib/contexto.js";
 import { useLista } from "../lib/hooks.js";
-import { fmtDataHora, fmtWhatsapp, PAPEIS } from "../lib/util.js";
+import { diasAte, fmtData, fmtDataHora, fmtMoeda, fmtWhatsapp, limiteTexto, linkWhatsapp, PAPEIS, statusReal, STATUS_ASSINATURA, WHATSAPP_VENDAS } from "../lib/util.js";
+import { CartoesPlanos, usePlanos } from "./Planos.jsx";
 import { Abas, Avatar, Botao, Cabecalho, Campo, Modal, Selo, Vazio, useAcao, useAviso } from "../components/ui.jsx";
 
 export default function Gestao() {
   const { membros } = useApp();
-  const [aba, setAba] = useState(membros.some((m) => m.status === "pendente") ? "pendentes" : "membros");
+  const [aba, setAba] = useState(window.location.hash.includes("?assinatura") ? "assinatura" : membros.some((m) => m.status === "pendente") ? "pendentes" : "membros");
   return (
     <div className="pagina">
       <Cabecalho titulo="Gestão do condomínio" sub="Cadastros, espaços, convite e integração com WhatsApp" />
@@ -18,12 +19,14 @@ export default function Gestao() {
         ["espacos", "Espaços"],
         ["condominio", "Condomínio e convite"],
         ["whatsapp", "Envios WhatsApp"],
+        ["assinatura", "Plano e assinatura"],
       ]} />
       {aba === "pendentes" && <Membros status="pendente" />}
       {aba === "membros" && <Membros status="ativo" />}
       {aba === "espacos" && <Espacos />}
       {aba === "condominio" && <DadosCondominio />}
       {aba === "whatsapp" && <EnviosWhatsapp />}
+      {aba === "assinatura" && <Assinatura />}
     </div>
   );
 }
@@ -238,6 +241,73 @@ function EnviosWhatsapp() {
           </table>
         </div>
       )}
+    </div>
+  );
+}
+
+// Plano contratado, uso dos limites, faturas e upgrade (visível só para a gestão).
+export function Assinatura() {
+  const { condo, plano, perfil, privados, recarregarPlano } = useApp();
+  const avisar = useAviso();
+  const planos = usePlanos();
+  const [assinatura] = useLista("assinaturas", { where: [["condominio_id", "eq", condo.id]] });
+  const [faturas] = useLista("faturas", { where: [["condominio_id", "eq", condo.id]], order: ["competencia", "desc"] });
+  const [rodar] = useAcao();
+  const a = assinatura[0];
+  const st = statusReal(a || { status: plano.status, teste_ate: plano.teste_ate });
+  const [cor, nomeStatus] = STATUS_ASSINATURA[st] || ["cinza", st];
+  const uso = (v, lim) => (lim ? Math.min(100, Math.round((v / lim) * 100)) : 0);
+
+  const escolher = (p, anual) => rodar(async () => {
+    await backend.rpc("solicitar_contato", {
+      p_nome: perfil.nome, p_condominio: condo.nome, p_telefone: privados?.whatsapp || null, p_email: privados?.email || null,
+      p_cidade: condo.endereco || null, p_unidades: plano.unidades_em_uso || null, p_cargo: "cliente — mudança de plano",
+      p_plano: p.id || null, p_mensagem: `Quer contratar/mudar para ${p.nome}${anual ? " (anual)" : ""}. Plano atual: ${plano.plano_nome || "—"} (${plano.status}).`,
+    });
+    avisar("Pedido enviado! Nossa equipe vai entrar em contato para concluir.");
+    if (WHATSAPP_VENDAS) window.open(linkWhatsapp(WHATSAPP_VENDAS, `Olá! Sou ${perfil.nome}, do ${condo.nome}. Quero contratar o plano ${p.nome}${anual ? " anual" : ""}.`), "_blank");
+    recarregarPlano();
+  });
+
+  return (
+    <div className="pilha">
+      <div className="grade-2">
+        <div className="cartao">
+          <div className="cartao-topo"><h2>Plano {plano.plano_nome || "—"}</h2><Selo cor={cor}>{nomeStatus}</Selo></div>
+          {st === "teste" && <p>Teste grátis até <strong>{fmtData(plano.teste_ate)}</strong> ({Math.max(0, diasAte(plano.teste_ate))} dias). Escolha um plano abaixo para continuar sem interrupção.</p>}
+          {a && <dl className="detalhes">
+            <dt>Mensalidade</dt><dd>{fmtMoeda(a.valor_mensal)}{a.ciclo === "anual" ? " (cobrança anual)" : ""}</dd>
+            <dt>Vencimento</dt><dd>todo dia {a.dia_vencimento}</dd>
+          </dl>}
+          <div className="uso">
+            <span>Unidades: {plano.unidades_em_uso ?? 0} de {limiteTexto(plano.limite_unidades, "")}</span>
+            {plano.limite_unidades ? <div className="barra"><i style={{ width: `${uso(plano.unidades_em_uso, plano.limite_unidades)}%` }} /></div> : null}
+            <span>WhatsApp no mês: {plano.whatsapp_mes ?? 0} de {limiteTexto(plano.limite_whatsapp_mes, "")}</span>
+            {plano.limite_whatsapp_mes ? <div className="barra"><i style={{ width: `${uso(plano.whatsapp_mes, plano.limite_whatsapp_mes)}%` }} /></div> : null}
+            <span>Câmeras: {limiteTexto(plano.limite_cameras, "")}</span>
+          </div>
+        </div>
+        <div className="cartao">
+          <h2>Faturas</h2>
+          {faturas.length === 0 ? <Vazio titulo="Nenhuma fatura ainda" /> : (
+            <table className="tabela">
+              <tbody>
+                {faturas.slice(0, 8).map((f) => (
+                  <tr key={f.id}>
+                    <td>{new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric" }).format(new Date(`${f.competencia}T12:00`))}</td>
+                    <td>{fmtMoeda(f.valor)}</td>
+                    <td>vence {fmtData(`${f.vencimento}T12:00`)}</td>
+                    <td><Selo cor={{ paga: "verde", vencida: "vermelho", aberta: "azul" }[f.status] || "cinza"}>{f.status}</Selo></td>
+                    <td>{f.link_pagamento && f.status !== "paga" && <a className="btn btn-primario" href={f.link_pagamento} target="_blank" rel="noreferrer">Pagar</a>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+      <h2>Mudar de plano</h2>
+      {planos ? <CartoesPlanos planos={planos} atual={st === "ativa" || st === "inadimplente" ? plano.plano_id : null} aoEscolher={escolher} textoBotao={st === "ativa" ? "Mudar para este" : "Contratar"} /> : null}
     </div>
   );
 }

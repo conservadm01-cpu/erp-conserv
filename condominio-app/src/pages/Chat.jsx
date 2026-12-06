@@ -71,7 +71,7 @@ export default function Chat() {
 }
 
 function Conversa({ conversa, participantes, aoVoltar, aoMudar }) {
-  const { usuario, nome, ehGestor, membroDe } = useApp();
+  const { usuario, nome, ehGestor, membroDe, temWhatsapp } = useApp();
   const avisar = useAviso();
   const [msgs, , recarregar] = useLista("mensagens", { where: [["conversa_id", "eq", conversa.id]], order: ["criado_em", "asc"] }, { ouvir: conversa.condominio_id });
   const [texto, setTexto] = useState("");
@@ -86,7 +86,7 @@ function Conversa({ conversa, participantes, aoVoltar, aoMudar }) {
   }, [msgs.length, conversa.id]);
 
   // Em grupos, só a gestão dispara WhatsApp (evita spam para o prédio todo).
-  const podeWhats = conversa.tipo === "direta" || ehGestor;
+  const podeWhats = temWhatsapp && (conversa.tipo === "direta" || ehGestor);
 
   async function enviar(e) {
     e.preventDefault();

@@ -45,7 +45,7 @@ export default function Comunicados() {
 }
 
 function NovoComunicado({ aberto, aoFechar, aoSalvar }) {
-  const { condo } = useApp();
+  const { condo, temWhatsapp } = useApp();
   const avisar = useAviso();
   const [f, setF] = useState({ titulo: "", corpo: "", fixado: false, whatsapp: true });
   const [rodar, ocupado] = useAcao();
@@ -53,7 +53,7 @@ function NovoComunicado({ aberto, aoFechar, aoSalvar }) {
     if (!f.titulo.trim() || !f.corpo.trim()) return avisar("Preencha título e texto.", "erro");
     await rodar(async () => {
       const c = await backend.inserir("comunicados", { condominio_id: condo.id, titulo: f.titulo.trim(), corpo: f.corpo.trim(), fixado: f.fixado });
-      if (f.whatsapp) {
+      if (f.whatsapp && temWhatsapp) {
         try {
           const r = await backend.notificarWhatsApp({ tipo: "comunicado", id: c.id });
           avisar(`Comunicado publicado e enviado para ${r?.enviados ?? 0} WhatsApp${r?.simulado ? " (simulado)" : ""}.`);
@@ -71,7 +71,7 @@ function NovoComunicado({ aberto, aoFechar, aoSalvar }) {
       <Campo rotulo="Título"><input value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} /></Campo>
       <Campo rotulo="Texto"><textarea rows={7} value={f.corpo} onChange={(e) => setF({ ...f, corpo: e.target.value })} /></Campo>
       <label className="check"><input type="checkbox" checked={f.fixado} onChange={(e) => setF({ ...f, fixado: e.target.checked })} /> Fixar no topo</label>
-      <label className="check"><input type="checkbox" checked={f.whatsapp} onChange={(e) => setF({ ...f, whatsapp: e.target.checked })} /> Enviar também no WhatsApp de quem autorizou</label>
+      {temWhatsapp && <label className="check"><input type="checkbox" checked={f.whatsapp} onChange={(e) => setF({ ...f, whatsapp: e.target.checked })} /> Enviar também no WhatsApp de quem autorizou</label>}
     </Modal>
   );
 }

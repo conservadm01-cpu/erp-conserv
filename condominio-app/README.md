@@ -15,7 +15,11 @@ a partir do checklist de funções do **síndico**, dos **moradores** e da
 | **Câmeras** | Mosaico 1×/2×/3×, tela cheia, HLS ao vivo, MJPEG, snapshot ou iframe do DVR. Portaria/gestão veem todas; moradores só as liberadas. |
 | **Prestadores** | Moradores indicam e avaliam profissionais (estrelas + comentário, selo "vizinho"). **Prestadores se cadastram**, publicam fotos dos trabalhos e **horários livres**; moradores pedem um horário e o prestador confirma ou recusa. |
 | **Ocorrências** | Morador registra problema com foto; gestão responde e muda o andamento. |
-| **Gestão** | Aprovar/bloquear cadastros, mudar papéis, cadastrar espaços, código de convite com mensagem pronta para WhatsApp, histórico de envios WhatsApp. |
+| **Gestão** | Aprovar/bloquear cadastros, mudar papéis, cadastrar espaços, código de convite com mensagem pronta para WhatsApp, histórico de envios WhatsApp, **plano e assinatura** do condomínio. |
+| **Administração do app (SaaS)** | Para você, dono do app, vender a vários condomínios: painel com MRR, clientes, faturas e inadimplência, funil de vendas (kanban), planos e preços, equipe (dono, vendas, suporte). Página pública de planos com formulário que cai direto no funil. |
+
+Plano comercial completo (público, preços, canais, roteiro de vendas,
+projeção): [`docs/plano-de-vendas.md`](docs/plano-de-vendas.md).
 
 ---
 
@@ -31,8 +35,9 @@ npm run dev
 ```
 
 Na tela de login há botões para entrar como **Síndica**, **Morador**,
-**Portaria**, **Prestador** ou **Sem condomínio** (senha de todas:
-`demo1234`). Os envios de WhatsApp são simulados e aparecem em
+**Portaria**, **Prestador**, **Sem condomínio** ou **Dono do app**
+(senha de todas: `demo1234`). A página pública de planos fica em
+`#/planos` (link "Conheça os planos e preços" no login). Os envios de WhatsApp são simulados e aparecem em
 Gestão → Envios WhatsApp.
 
 > O modo demonstração **não tem segurança** e não deve receber dados
@@ -193,7 +198,99 @@ monitoramento.
 
 ---
 
-## 6. Estrutura
+## 6. Vender para vários condomínios (módulo SaaS)
+
+Cada condomínio é um **cliente** com uma **assinatura** (plano, status,
+valor, vencimento). Tudo fica no mesmo banco, isolado por condomínio
+pelas regras de acesso (RLS).
+
+### 6.1 Tornar-se dono da plataforma
+
+Crie sua conta normalmente pelo app e rode, uma vez, no SQL Editor:
+
+```sql
+insert into admins_plataforma (user_id, papel)
+select id, 'dono' from auth.users where email = 'seu@email.com';
+```
+
+Depois, ao entrar, aparece **Administração do app** no menu (ou acesse
+`#/admin`). Em *Equipe* você adiciona vendedores (`vendas`) e suporte
+(`suporte`) pelo e-mail — a pessoa precisa ter conta criada antes.
+
+| Papel | Pode |
+|---|---|
+| dono | tudo, inclusive editar planos e a equipe |
+| vendas | funil, criar clientes, ver assinaturas e faturas |
+| suporte | ver clientes, uso e aprovar usuários |
+
+> **Privacidade:** a equipe da plataforma **não lê** mensagens, câmeras
+> nem reservas dos condomínios — vê só números de uso (unidades,
+> usuários ativos, última atividade, avisos de WhatsApp no mês).
+
+### 6.2 Planos e limites
+
+| Plano | Mensal | Unidades | Câmeras | Avisos WhatsApp/mês |
+|---|---|---|---|---|
+| Essencial | R$ 149 | 60 | — | — |
+| Profissional | R$ 299 | 200 | 8 | 1.000 |
+| Premium | R$ 549 | 500 | ilimitado | 5.000 |
+| Administradoras | sob consulta | — | — | — |
+
+Anual = 10 mensalidades (2 meses grátis). Preços e limites são editáveis
+em *Administração → Planos e preços*. Os limites são aplicados **no
+banco** (gatilhos impedem aprovar morador acima do limite de unidades ou
+cadastrar câmera além do plano) e na função de WhatsApp (responde 402
+quando o plano não inclui ou a cota do mês acabou).
+
+### 6.3 Teste grátis e bloqueio
+
+- Condomínio criado pelo próprio síndico ganha **14 dias de teste** no
+  Profissional.
+- Liberado enquanto a assinatura está **ativa**, **inadimplente** (aviso
+  na tela) ou **em teste** dentro do prazo.
+- Teste vencido, suspensa ou cancelada → o app mostra a tela de bloqueio;
+  o síndico vê os planos e pede a contratação (vira oportunidade no funil).
+  Os dados **não são apagados**.
+- Marcar uma fatura como **paga** reativa a assinatura automaticamente.
+
+### 6.4 Faturas e inadimplência
+
+Em *Financeiro*, "Gerar faturas do mês" cria uma fatura por assinatura
+ativa (sem duplicar). "Atualizar inadimplência" marca como inadimplente
+quem tem fatura vencida há mais de 5 dias. Para automatizar, ative a
+extensão **pg_cron** no Supabase (Database → Extensions) e agende:
+
+```sql
+select cron.schedule('faturas-mensais', '0 6 1 * *',
+  $$ select gerar_faturas(date_trunc('month', now())::date) $$);
+select cron.schedule('inadimplencia-diaria', '0 7 * * *',
+  $$ select atualizar_inadimplencia() $$);
+```
+
+> Pelo app, só admins da plataforma podem chamar essas funções. Pelo
+> pg_cron (sem usuário logado) elas rodam como `postgres`; como o
+> `revoke ... from public` impede chamadas anônimas pela API, isso é seguro.
+
+O link de boleto/PIX de cada fatura é preenchido à mão por enquanto. Para
+cobrança automática, integre um gateway — veja
+[`docs/plano-de-vendas.md`](docs/plano-de-vendas.md#9-cobrança).
+
+### 6.5 Página pública e WhatsApp de vendas
+
+`#/planos` mostra planos, recursos e um formulário "Quero uma
+demonstração", que cai em *Vendas* como **Novo contato** (origem *site*).
+Configure o número do seu WhatsApp comercial em `.env`:
+
+```
+VITE_WHATSAPP_VENDAS=5511999999999
+```
+
+Ele é usado nos botões "Falar com vendas" e quando um síndico pede para
+contratar.
+
+---
+
+## 7. Estrutura
 
 ```
 condominio-app/
@@ -211,17 +308,21 @@ condominio-app/
 │   │   ├── hooks.js, util.js, contexto.js
 │   ├── components/ui.jsx
 │   └── pages/                         ← Inicio, Agenda, Chat, Cameras, Prestadores,
-│                                         PainelPrestador, Ocorrencias, Gestao, Perfil…
+│       │                                 PainelPrestador, Ocorrencias, Gestao, Planos…
+│       └── admin/                     ← Painel, Clientes, Financeiro, Vendas,
+│                                         AdminPlanos, Equipe (dono do app)
+├── docs/plano-de-vendas.md            ← estratégia comercial
 └── public/                            ← ícone, manifest e service worker (PWA)
 ```
 
 ---
 
-## 7. Próximos passos sugeridos
+## 8. Próximos passos sugeridos
 
 Do checklist, ainda não implementado nesta primeira versão:
 
-- **Financeiro**: boletos/PIX, inadimplência, prestação de contas mensal.
+- **Financeiro do condomínio**: boletos/PIX das taxas, inadimplência, prestação de contas mensal.
+- **Cobrança automática da assinatura** via gateway (Asaas, Mercado Pago, Iugu, Stripe) com webhook marcando a fatura como paga.
 - **Documentos**: atas, convenção, regimento, AVCB, apólice de seguro, com
   alerta de vencimento.
 - **Portaria**: visitantes pré-autorizados (QR Code), encomendas, livro de ocorrências.

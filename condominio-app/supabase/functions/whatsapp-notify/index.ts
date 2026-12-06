@@ -117,6 +117,20 @@ Deno.serve(async (req) => {
   destinatarios = [...new Set(destinatarios)].filter((x) => x !== autorId);
   if (!destinatarios.length) return json({ enviados: 0 });
 
+  // Plano: WhatsApp incluído? Ainda há envios disponíveis no mês?
+  const { data: ass } = await admin.from("assinaturas").select("status, teste_ate, planos(limite_whatsapp_mes)").eq("condominio_id", condominioId).maybeSingle();
+  const liberado = ass && (["ativa", "inadimplente"].includes(ass.status) || (ass.status === "teste" && new Date(ass.teste_ate) > new Date()));
+  if (!liberado) return json({ erro: "Assinatura do condomínio inativa" }, 402);
+  // deno-lint-ignore no-explicit-any
+  const limite = (ass as any).planos?.limite_whatsapp_mes as number | null;
+  if (limite === 0) return json({ erro: "O plano atual não inclui WhatsApp. Faça upgrade para o Profissional." }, 402);
+  if (limite != null) {
+    const inicioMes = new Date(); inicioMes.setDate(1); inicioMes.setHours(0, 0, 0, 0);
+    const { count: usados } = await admin.from("whatsapp_envios").select("id", { count: "exact", head: true })
+      .eq("condominio_id", condominioId).neq("status", "erro").gte("criado_em", inicioMes.toISOString());
+    if ((usados ?? 0) >= limite) return json({ erro: `Limite de ${limite} envios de WhatsApp do mês atingido.` }, 402);
+  }
+
   const [{ data: contatos }, { data: autor }, { data: condo }] = await Promise.all([
     admin.from("perfis_privados").select("id,whatsapp,whatsapp_optin").in("id", destinatarios).eq("whatsapp_optin", true).not("whatsapp", "is", null),
     admin.from("perfis").select("nome").eq("id", autorId).single(),

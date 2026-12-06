@@ -240,6 +240,128 @@ create table if not exists ocorrencias (
   atualizado_em timestamptz not null default now()
 );
 
+
+-- =====================================================================
+-- PLATAFORMA — venda do app para vários condomínios (SaaS)
+-- Planos, assinaturas, faturas, equipe da plataforma e funil de vendas.
+-- =====================================================================
+
+create table if not exists planos (
+  id text primary key,
+  nome text not null,
+  descricao text,
+  preco_mensal numeric(10, 2) not null,
+  limite_unidades int,                 -- null = ilimitado
+  limite_cameras int,                  -- 0 = sem câmeras; null = ilimitado
+  limite_whatsapp_mes int,             -- 0 = sem WhatsApp; null = ilimitado
+  destaque boolean not null default false,
+  ativo boolean not null default true,
+  ordem int not null default 0
+);
+
+insert into planos (id, nome, descricao, preco_mensal, limite_unidades, limite_cameras, limite_whatsapp_mes, destaque, ordem) values
+  ('essencial', 'Essencial', 'Para condomínios pequenos se organizarem: agenda, chat, comunicados, ocorrências e prestadores.', 149, 60, 0, 0, false, 1),
+  ('profissional', 'Profissional', 'O mais escolhido: tudo do Essencial + avisos no WhatsApp e câmeras.', 299, 200, 8, 1000, true, 2),
+  ('premium', 'Premium', 'Para condomínios grandes e síndicos profissionais: limites ampliados e câmeras ilimitadas.', 549, 500, null, 5000, false, 3)
+on conflict (id) do nothing;
+
+create table if not exists assinaturas (
+  condominio_id uuid primary key references condominios on delete cascade,
+  plano_id text not null references planos,
+  status text not null default 'teste' check (status in ('teste', 'ativa', 'inadimplente', 'suspensa', 'cancelada')),
+  teste_ate timestamptz,
+  valor_mensal numeric(10, 2) not null default 0,   -- valor negociado (pode ter desconto)
+  ciclo text not null default 'mensal' check (ciclo in ('mensal', 'anual')),
+  dia_vencimento int not null default 10 check (dia_vencimento between 1 and 28),
+  responsavel_nome text,
+  responsavel_email text,
+  responsavel_telefone text,
+  documento text,                                   -- CNPJ do condomínio
+  origem text,                                      -- site, indicação, administradora parceira…
+  observacoes text,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now(),
+  cancelado_em timestamptz
+);
+
+create table if not exists faturas (
+  id uuid primary key default gen_random_uuid(),
+  condominio_id uuid not null references condominios on delete cascade,
+  competencia date not null,                        -- 1º dia do mês de referência
+  valor numeric(10, 2) not null,
+  vencimento date not null,
+  status text not null default 'aberta' check (status in ('aberta', 'paga', 'vencida', 'cancelada')),
+  pago_em timestamptz,
+  forma_pagamento text,
+  link_pagamento text,                              -- boleto/PIX gerado no gateway
+  observacao text,
+  criado_em timestamptz not null default now(),
+  unique (condominio_id, competencia)
+);
+
+create table if not exists admins_plataforma (
+  user_id uuid primary key references perfis on delete cascade,
+  papel text not null default 'suporte' check (papel in ('dono', 'vendas', 'suporte')),
+  criado_em timestamptz not null default now()
+);
+
+create table if not exists leads (
+  id uuid primary key default gen_random_uuid(),
+  nome_condominio text not null,
+  contato_nome text,
+  cargo text,                                       -- síndico, administradora, conselheiro…
+  telefone text,
+  email text,
+  cidade text,
+  unidades int,
+  origem text not null default 'manual',            -- site, indicação, administradora, evento…
+  etapa text not null default 'novo' check (etapa in ('novo', 'contato', 'demonstracao', 'proposta', 'fechado', 'perdido')),
+  plano_interesse text references planos,
+  valor_estimado numeric(10, 2),
+  proximo_contato date,
+  motivo_perda text,
+  observacoes text,
+  responsavel_id uuid references perfis on delete set null,
+  condominio_id uuid references condominios on delete set null,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+
+-- O condomínio só funciona com assinatura ativa, inadimplente (carência)
+-- ou em período de teste ainda válido.
+create or replace function assinatura_liberada(c uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select a.status in ('ativa', 'inadimplente') or (a.status = 'teste' and a.teste_ate > now())
+    from assinaturas a where a.condominio_id = c), false);
+$$;
+
+create or replace function sou_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from admins_plataforma where user_id = auth.uid());
+$$;
+
+create or replace function sou_admin_dono() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from admins_plataforma where user_id = auth.uid() and papel = 'dono');
+$$;
+
+create or replace function unidades_em_uso(c uuid) returns int
+language sql stable security definer set search_path = public as $$
+  select count(distinct lower(coalesce(bloco, '') || '/' || unidade))::int from membros
+    where condominio_id = c and status = 'ativo' and unidade is not null
+      and papel not in ('porteiro', 'funcionario', 'administradora');
+$$;
+
+create or replace function limites_plano(c uuid) returns planos
+language sql stable security definer set search_path = public as $$
+  select p.* from assinaturas a join planos p on p.id = a.plano_id where a.condominio_id = c;
+$$;
+
+create or replace function plano_tem_cameras(c uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select l.limite_cameras is null or l.limite_cameras > 0 from limites_plano(c) l where l.id is not null), false);
+$$;
+
 -- ---------------------------------------------------------------------
 -- Funções auxiliares de permissão (usadas nas políticas abaixo)
 -- ---------------------------------------------------------------------
@@ -247,7 +369,8 @@ create table if not exists ocorrencias (
 create or replace function sou_membro(c uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from membros
-    where condominio_id = c and user_id = auth.uid() and status = 'ativo');
+    where condominio_id = c and user_id = auth.uid() and status = 'ativo')
+    and assinatura_liberada(c);
 $$;
 
 create or replace function tenho_vinculo(c uuid) returns boolean
@@ -259,6 +382,15 @@ create or replace function sou_gestor(c uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from membros
     where condominio_id = c and user_id = auth.uid() and status = 'ativo'
+      and papel in ('sindico', 'subsindico', 'administradora'))
+    and assinatura_liberada(c);
+$$;
+
+-- Gestão sem depender da assinatura: para ver plano e faturas mesmo bloqueado.
+create or replace function sou_gestor_conta(c uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from membros
+    where condominio_id = c and user_id = auth.uid() and status = 'ativo'
       and papel in ('sindico', 'subsindico', 'administradora'));
 $$;
 
@@ -267,7 +399,8 @@ create or replace function sou_equipe(c uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from membros
     where condominio_id = c and user_id = auth.uid() and status = 'ativo'
-      and papel in ('sindico', 'subsindico', 'administradora', 'porteiro', 'funcionario'));
+      and papel in ('sindico', 'subsindico', 'administradora', 'porteiro', 'funcionario'))
+    and assinatura_liberada(c);
 $$;
 
 create or replace function compartilha_condominio(outro uuid) returns boolean
@@ -356,6 +489,11 @@ begin
     values (v_id, auth.uid(), 'sindico', p_bloco, p_unidade, 'ativo');
   insert into conversas (condominio_id, tipo, titulo, criado_por)
     values (v_id, 'geral', 'Geral do condomínio', auth.uid());
+  -- Teste grátis de 14 dias no plano Profissional.
+  insert into assinaturas (condominio_id, plano_id, status, teste_ate, valor_mensal, origem, responsavel_email)
+    select v_id, 'profissional', 'teste', now() + interval '14 days', p.preco_mensal, 'cadastro no app',
+           (select email from perfis_privados where id = auth.uid())
+    from planos p where p.id = 'profissional';
   return v_id;
 end $$;
 
@@ -602,7 +740,8 @@ create policy "apagar mensagem" on mensagens for delete to authenticated
 create policy "gestão vê envios" on whatsapp_envios for select to authenticated using (sou_gestor(condominio_id));
 
 create policy "ver câmeras" on cameras for select to authenticated
-  using (sou_equipe(condominio_id) or (visivel_moradores and ativa and sou_membro(condominio_id)));
+  using (plano_tem_cameras(condominio_id)
+    and (sou_equipe(condominio_id) or (visivel_moradores and ativa and sou_membro(condominio_id))));
 create policy "gestão cria câmeras" on cameras for insert to authenticated with check (sou_gestor(condominio_id));
 create policy "gestão edita câmeras" on cameras for update to authenticated
   using (sou_gestor(condominio_id)) with check (sou_gestor(condominio_id));
@@ -644,6 +783,232 @@ create policy "atualizar ocorrência" on ocorrencias for update to authenticated
   using (user_id = auth.uid() or sou_gestor(condominio_id))
   with check (user_id = auth.uid() or sou_gestor(condominio_id));
 create policy "gestão apaga ocorrência" on ocorrencias for delete to authenticated using (sou_gestor(condominio_id));
+
+-- ---------------------------------------------------------------------
+-- Plataforma: limites do plano, painel do administrador e vendas
+-- ---------------------------------------------------------------------
+
+-- O que o app precisa saber sobre o plano (qualquer membro pode consultar).
+create or replace function situacao_condominio(p_condominio uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare a assinaturas; p planos;
+begin
+  if not (tenho_vinculo(p_condominio) or sou_admin()) then raise exception 'Sem acesso.'; end if;
+  select * into a from assinaturas where condominio_id = p_condominio;
+  select * into p from planos where id = a.plano_id;
+  return jsonb_build_object(
+    'status', coalesce(a.status, 'sem_assinatura'),
+    'liberado', assinatura_liberada(p_condominio),
+    'teste_ate', a.teste_ate,
+    'plano_id', p.id, 'plano_nome', p.nome,
+    'limite_unidades', p.limite_unidades, 'limite_cameras', p.limite_cameras,
+    'limite_whatsapp_mes', p.limite_whatsapp_mes,
+    'unidades_em_uso', unidades_em_uso(p_condominio),
+    'whatsapp_mes', (select count(*) from whatsapp_envios w where w.condominio_id = p_condominio
+                       and w.status <> 'erro' and w.criado_em >= date_trunc('month', now())));
+end $$;
+
+-- Limite de unidades do plano ao aprovar moradores.
+create or replace function validar_limite_unidades() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare lim int; chave text;
+begin
+  if new.status <> 'ativo' or new.unidade is null or new.papel in ('porteiro', 'funcionario', 'administradora') then return new; end if;
+  if tg_op = 'UPDATE' and old.status = 'ativo' and old.unidade is not distinct from new.unidade
+     and old.bloco is not distinct from new.bloco then return new; end if;
+  select limite_unidades into lim from limites_plano(new.condominio_id);
+  if lim is null then return new; end if;
+  chave := lower(coalesce(new.bloco, '') || '/' || new.unidade);
+  if exists (select 1 from membros where condominio_id = new.condominio_id and status = 'ativo' and id <> new.id
+               and lower(coalesce(bloco, '') || '/' || unidade) = chave) then return new; end if;
+  if unidades_em_uso(new.condominio_id) >= lim then
+    raise exception 'Limite de % unidades do plano atingido. Faça upgrade do plano para aprovar mais unidades.', lim;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists membros_limite on membros;
+create trigger membros_limite before insert or update on membros
+  for each row execute function validar_limite_unidades();
+
+create or replace function validar_limite_cameras() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare lim int;
+begin
+  select limite_cameras into lim from limites_plano(new.condominio_id);
+  if lim = 0 then raise exception 'O plano atual não inclui câmeras. Faça upgrade para o Profissional.'; end if;
+  if lim is not null and (select count(*) from cameras where condominio_id = new.condominio_id) >= lim then
+    raise exception 'Limite de % câmeras do plano atingido.', lim;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists cameras_limite on cameras;
+create trigger cameras_limite before insert on cameras
+  for each row execute function validar_limite_cameras();
+
+-- Fatura paga: se não houver outra vencida, a assinatura volta a "ativa".
+create or replace function apos_pagar_fatura() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'paga' and old.status <> 'paga' then
+    update assinaturas set status = 'ativa', atualizado_em = now()
+      where condominio_id = new.condominio_id and status in ('inadimplente', 'suspensa')
+        and not exists (select 1 from faturas f where f.condominio_id = new.condominio_id and f.status = 'vencida' and f.id <> new.id);
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists faturas_pagamento on faturas;
+create trigger faturas_pagamento after update on faturas
+  for each row execute function apos_pagar_fatura();
+
+-- Administrador cria um condomínio vendido (o síndico entra depois com o código).
+create or replace function admin_criar_condominio(
+  p_nome text, p_endereco text, p_plano text, p_status text, p_valor numeric, p_teste_dias int,
+  p_responsavel_nome text, p_responsavel_email text, p_responsavel_telefone text, p_origem text, p_lead uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v condominios;
+begin
+  if not sou_admin() then raise exception 'Apenas administradores da plataforma.'; end if;
+  if coalesce(trim(p_nome), '') = '' then raise exception 'Informe o nome do condomínio.'; end if;
+  insert into condominios (nome, endereco) values (trim(p_nome), p_endereco) returning * into v;
+  insert into conversas (condominio_id, tipo, titulo) values (v.id, 'geral', 'Geral do condomínio');
+  insert into assinaturas (condominio_id, plano_id, status, teste_ate, valor_mensal, responsavel_nome,
+                           responsavel_email, responsavel_telefone, origem)
+    values (v.id, p_plano, coalesce(p_status, 'teste'),
+            case when coalesce(p_status, 'teste') = 'teste' then now() + make_interval(days => coalesce(p_teste_dias, 14)) end,
+            coalesce(p_valor, (select preco_mensal from planos where id = p_plano)),
+            p_responsavel_nome, p_responsavel_email, p_responsavel_telefone, p_origem);
+  if p_lead is not null then
+    update leads set etapa = 'fechado', condominio_id = v.id, atualizado_em = now() where id = p_lead;
+  end if;
+  return jsonb_build_object('id', v.id, 'codigo_convite', v.codigo_convite);
+end $$;
+
+-- Números de uso por condomínio, sem expor conteúdo (mensagens, câmeras).
+create or replace function admin_metricas()
+returns table (condominio_id uuid, membros_ativos int, pendentes int, unidades int,
+               mensagens_30d int, reservas_30d int, ocorrencias_abertas int, whatsapp_mes int, ultima_atividade timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not sou_admin() then raise exception 'Apenas administradores da plataforma.'; end if;
+  return query
+  select c.id,
+    (select count(*) from membros m where m.condominio_id = c.id and m.status = 'ativo')::int,
+    (select count(*) from membros m where m.condominio_id = c.id and m.status = 'pendente')::int,
+    unidades_em_uso(c.id),
+    (select count(*) from mensagens x where x.condominio_id = c.id and x.criado_em > now() - interval '30 days')::int,
+    (select count(*) from reservas x where x.condominio_id = c.id and x.criado_em > now() - interval '30 days')::int,
+    (select count(*) from ocorrencias x where x.condominio_id = c.id and x.status <> 'resolvida')::int,
+    (select count(*) from whatsapp_envios x where x.condominio_id = c.id and x.status <> 'erro' and x.criado_em >= date_trunc('month', now()))::int,
+    greatest((select max(criado_em) from mensagens x where x.condominio_id = c.id),
+             (select max(criado_em) from reservas x where x.condominio_id = c.id),
+             (select max(criado_em) from ocorrencias x where x.condominio_id = c.id))
+  from condominios c;
+end $$;
+
+-- Gera as faturas do mês para assinaturas pagas (não duplica). Pode ser agendada com pg_cron.
+create or replace function gerar_faturas(p_competencia date) returns int
+language plpgsql security definer set search_path = public as $$
+declare comp date := date_trunc('month', p_competencia)::date; n int;
+begin
+  -- sem usuário (auth.uid() nulo) = chamada do pg_cron/SQL Editor, que já roda como postgres
+  if auth.uid() is not null and not sou_admin() then raise exception 'Apenas administradores da plataforma.'; end if;
+  insert into faturas (condominio_id, competencia, valor, vencimento)
+    select a.condominio_id, comp,
+           case when a.ciclo = 'anual' then a.valor_mensal * 10 else a.valor_mensal end,
+           comp + (a.dia_vencimento - 1)
+    from assinaturas a
+    where a.status in ('ativa', 'inadimplente') and a.valor_mensal > 0
+      and (a.ciclo = 'mensal' or extract(month from a.criado_em) = extract(month from comp))
+  on conflict (condominio_id, competencia) do nothing;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Marca faturas vencidas e assinaturas inadimplentes (carência de 5 dias).
+-- Pode ser agendada diariamente com pg_cron.
+create or replace function atualizar_inadimplencia() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare f int; a int;
+begin
+  if auth.uid() is not null and not sou_admin() then raise exception 'Apenas administradores da plataforma.'; end if;
+  update faturas set status = 'vencida' where status = 'aberta' and vencimento < current_date;
+  get diagnostics f = row_count;
+  update assinaturas s set status = 'inadimplente', atualizado_em = now()
+    where s.status = 'ativa' and exists (select 1 from faturas x where x.condominio_id = s.condominio_id
+      and x.status = 'vencida' and x.vencimento < current_date - 5);
+  get diagnostics a = row_count;
+  return jsonb_build_object('faturas_vencidas', f, 'assinaturas_inadimplentes', a);
+end $$;
+
+create or replace function admin_adicionar(p_email text, p_papel text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v uuid;
+begin
+  if not sou_admin_dono() then raise exception 'Apenas o dono da plataforma.'; end if;
+  select id into v from auth.users where lower(email) = lower(trim(p_email));
+  if v is null then raise exception 'Essa pessoa precisa criar uma conta no app primeiro.'; end if;
+  insert into admins_plataforma (user_id, papel) values (v, p_papel)
+    on conflict (user_id) do update set papel = excluded.papel;
+end $$;
+
+-- Formulário "Quero conhecer" da página de planos (não exige login).
+create or replace function solicitar_contato(p_nome text, p_condominio text, p_telefone text, p_email text,
+  p_cidade text, p_unidades int, p_cargo text, p_plano text, p_mensagem text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(trim(p_condominio), '') = '' or (coalesce(trim(p_telefone), '') = '' and coalesce(trim(p_email), '') = '') then
+    raise exception 'Informe o condomínio e um telefone ou e-mail.';
+  end if;
+  if exists (select 1 from leads where (telefone = p_telefone or email = p_email) and criado_em > now() - interval '1 hour') then
+    return; -- já recebido há pouco (evita duplicados/spam)
+  end if;
+  insert into leads (nome_condominio, contato_nome, telefone, email, cidade, unidades, cargo, plano_interesse, origem, observacoes)
+    values (left(trim(p_condominio), 120), left(p_nome, 120), left(p_telefone, 30), left(p_email, 120), left(p_cidade, 80),
+            p_unidades, left(p_cargo, 60), nullif(p_plano, ''), 'site', left(p_mensagem, 1000));
+end $$;
+
+alter table planos enable row level security;
+alter table assinaturas enable row level security;
+alter table faturas enable row level security;
+alter table admins_plataforma enable row level security;
+alter table leads enable row level security;
+
+create policy "planos são públicos" on planos for select to anon, authenticated using (true);
+create policy "dono edita planos" on planos for all to authenticated using (sou_admin_dono()) with check (sou_admin_dono());
+
+create policy "ver assinatura" on assinaturas for select to authenticated using (sou_admin() or sou_gestor_conta(condominio_id));
+create policy "admin gerencia assinaturas" on assinaturas for all to authenticated using (sou_admin()) with check (sou_admin());
+
+create policy "ver faturas" on faturas for select to authenticated using (sou_admin() or sou_gestor_conta(condominio_id));
+create policy "admin gerencia faturas" on faturas for all to authenticated using (sou_admin()) with check (sou_admin());
+
+create policy "ver equipe da plataforma" on admins_plataforma for select to authenticated using (sou_admin());
+create policy "dono gerencia equipe" on admins_plataforma for all to authenticated using (sou_admin_dono()) with check (sou_admin_dono());
+
+create policy "admin gerencia leads" on leads for all to authenticated using (sou_admin()) with check (sou_admin());
+
+-- Suporte da plataforma: cadastros e contatos, mas NUNCA mensagens, câmeras ou reservas.
+create policy "admin vê condomínios" on condominios for select to authenticated using (sou_admin());
+create policy "admin edita condomínios" on condominios for update to authenticated using (sou_admin()) with check (sou_admin());
+create policy "dono apaga condomínios" on condominios for delete to authenticated using (sou_admin_dono());
+create policy "admin vê membros" on membros for select to authenticated using (sou_admin());
+create policy "admin edita membros" on membros for update to authenticated using (sou_admin()) with check (sou_admin());
+create policy "admin remove membros" on membros for delete to authenticated using (sou_admin());
+create policy "admin vê perfis" on perfis for select to authenticated using (sou_admin());
+create policy "admin vê contatos" on perfis_privados for select to authenticated using (sou_admin());
+
+revoke execute on function situacao_condominio, admin_criar_condominio, admin_metricas, gerar_faturas,
+  atualizar_inadimplencia, admin_adicionar, solicitar_contato from public;
+grant execute on function situacao_condominio, admin_criar_condominio, admin_metricas, gerar_faturas,
+  atualizar_inadimplencia, admin_adicionar to authenticated;
+grant execute on function solicitar_contato to anon, authenticated;
+
+-- Para virar o DONO da plataforma, depois de criar sua conta no app, rode:
+--   insert into admins_plataforma (user_id, papel)
+--     select id, 'dono' from auth.users where email = 'seu@email.com';
 
 -- Funções RPC: só usuários logados podem chamar.
 revoke execute on function criar_condominio, entrar_condominio, abrir_conversa_direta, criar_grupo,

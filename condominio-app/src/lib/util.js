@@ -134,3 +134,33 @@ export function traduzirErro(e) {
 
 export const iniciais = (nome = "?") =>
   nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
+
+// ---------------- Plataforma (venda do app) ----------------
+export const fmtMoeda = (v) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(v) || 0);
+
+export const STATUS_ASSINATURA = {
+  teste: ["azul", "Em teste"],
+  teste_expirado: ["amarelo", "Teste expirado"],
+  ativa: ["verde", "Ativa"],
+  inadimplente: ["vermelho", "Inadimplente"],
+  suspensa: ["vermelho", "Suspensa"],
+  cancelada: ["cinza", "Cancelada"],
+  sem_assinatura: ["cinza", "Sem assinatura"],
+};
+export const statusReal = (a) => (a?.status === "teste" && a.teste_ate && new Date(a.teste_ate) < new Date() ? "teste_expirado" : a?.status || "sem_assinatura");
+export const diasAte = (d) => Math.ceil((new Date(d) - Date.now()) / 864e5);
+
+export const ETAPAS_LEAD = {
+  novo: "Novo contato",
+  contato: "Em conversa",
+  demonstracao: "Demonstração",
+  proposta: "Proposta enviada",
+  fechado: "Fechado (ganho)",
+  perdido: "Perdido",
+};
+export const ORIGENS_LEAD = ["site", "indicação", "administradora", "síndico profissional", "Instagram", "Facebook", "Google", "evento", "prospecção ativa", "manual"];
+
+// WhatsApp comercial (página de planos e upgrade). Configure VITE_WHATSAPP_VENDAS.
+export const WHATSAPP_VENDAS = (import.meta.env.VITE_WHATSAPP_VENDAS || "").replace(/\D/g, "");
+
+export const limiteTexto = (v, unidade, zero = "Não incluso") => (v === 0 ? zero : v == null ? "Ilimitado" : `${v.toLocaleString("pt-BR")} ${unidade}`);

@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Home, Megaphone, CalendarDays, MessageCircle, Video, Wrench, AlertTriangle, Settings, User,
-  Menu, LogOut, Building2, Briefcase, FlaskConical,
+  Menu, LogOut, Building2, Briefcase, FlaskConical, Shield, Lock, Hourglass,
 } from "lucide-react";
 import { backend } from "./lib/backend.js";
 import { AppCtx } from "./lib/contexto.js";
-import { EQUIPE, GESTORES, PAPEIS } from "./lib/util.js";
+import { diasAte, EQUIPE, fmtData, GESTORES, linkWhatsapp, PAPEIS, WHATSAPP_VENDAS } from "./lib/util.js";
 import { Avatar, Botao, Carregando } from "./components/ui.jsx";
 import Login, { NovaSenha } from "./pages/Login.jsx";
 import Onboarding from "./pages/Onboarding.jsx";
@@ -17,8 +17,10 @@ import Cameras from "./pages/Cameras.jsx";
 import Prestadores from "./pages/Prestadores.jsx";
 import PainelPrestador from "./pages/PainelPrestador.jsx";
 import Ocorrencias from "./pages/Ocorrencias.jsx";
-import Gestao from "./pages/Gestao.jsx";
+import Gestao, { Assinatura as AssinaturaInline } from "./pages/Gestao.jsx";
 import Perfil from "./pages/Perfil.jsx";
+import PaginaPlanos from "./pages/Planos.jsx";
+import AdminLayout from "./pages/admin/AdminLayout.jsx";
 
 // Navegação simples por hash (#/agenda), para o botão "voltar" funcionar.
 function useRota(padrao) {
@@ -54,10 +56,20 @@ export default function App() {
   return (
     <>
       {backend.modo === "demo" && <FaixaDemo />}
-      {usuario ? <AreaLogada key={usuario.id} usuario={usuario} /> : <Login />}
+      {usuario ? <AreaLogada key={usuario.id} usuario={usuario} /> : <Publico />}
       {recuperando && <NovaSenha aoConcluir={() => setRecuperando(false)} />}
     </>
   );
+}
+
+function Publico() {
+  const [hash, setHash] = useState(window.location.hash);
+  useEffect(() => {
+    const f = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", f);
+    return () => window.removeEventListener("hashchange", f);
+  }, []);
+  return hash.startsWith("#/planos") ? <PaginaPlanos /> : <Login />;
 }
 
 function FaixaDemo() {
@@ -77,13 +89,22 @@ function AreaLogada({ usuario }) {
   const [vinculos, setVinculos] = useState(null);
   const [condominios, setCondominios] = useState([]);
   const [condoId, setCondoId] = useState(() => localStorage.getItem("condo-atual"));
+  const [papelAdmin, setPapelAdmin] = useState(null);
+  const [hash, setHash] = useState(window.location.hash);
+  useEffect(() => {
+    const f = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", f);
+    return () => window.removeEventListener("hashchange", f);
+  }, []);
 
   const carregarConta = useCallback(async () => {
-    const [p, pv, v] = await Promise.all([
+    const [p, pv, v, adm] = await Promise.all([
       backend.listar("perfis", { where: [["id", "eq", usuario.id]] }),
       backend.listar("perfis_privados", { where: [["id", "eq", usuario.id]] }),
       backend.listar("membros", { where: [["user_id", "eq", usuario.id]] }),
+      backend.listar("admins_plataforma", { where: [["user_id", "eq", usuario.id]] }).catch(() => []),
     ]);
+    setPapelAdmin(adm[0]?.papel || null);
     const cs = v.length ? await backend.listar("condominios", { where: [["id", "in", v.map((x) => x.condominio_id)]] }) : [];
     setPerfil(p[0] || { id: usuario.id, nome: usuario.email, tipo: "pessoa" });
     setPrivados(pv[0] || {});
@@ -107,6 +128,10 @@ function AreaLogada({ usuario }) {
 
   const ativos = vinculos.filter((v) => v.status === "ativo");
   const vinculo = ativos.find((v) => v.condominio_id === condoId) || ativos[0];
+  // Equipe da plataforma: painel de administração (clientes, vendas, financeiro).
+  if (papelAdmin && (hash.startsWith("#/admin") || !vinculo)) {
+    return <AdminLayout usuario={usuario} perfil={perfil} papel={papelAdmin} temCondominio={!!vinculo} />;
+  }
   if (!vinculo) {
     return (
       <Onboarding usuario={usuario} perfil={perfil} vinculos={vinculos} condominios={condominios} aoConcluir={carregarConta} />
@@ -121,13 +146,14 @@ function AreaLogada({ usuario }) {
   return (
     <Condominio
       key={condo.id}
-      {...{ usuario, perfil, privados, vinculo, condo, condominios, ativos, trocarCondo, carregarConta }}
+      {...{ usuario, perfil, privados, vinculo, condo, condominios, ativos, trocarCondo, carregarConta, papelAdmin }}
     />
   );
 }
 
-function Condominio({ usuario, perfil, privados, vinculo, condo, condominios, ativos, trocarCondo, carregarConta }) {
+function Condominio({ usuario, perfil, privados, vinculo, condo, condominios, ativos, trocarCondo, carregarConta, papelAdmin }) {
   const [membros, setMembros] = useState([]);
+  const [plano, setPlano] = useState(null);
   const [pessoas, setPessoas] = useState({});
   const [naoLidas, setNaoLidas] = useState(0);
   const [rota, ir] = useRota("inicio");
@@ -147,6 +173,11 @@ function Condominio({ usuario, perfil, privados, vinculo, condo, condominios, at
     carregarMembros();
   }, [carregarMembros]);
 
+  const carregarPlano = useCallback(() => backend.rpc("situacao_condominio", { p_condominio: condo.id }).then(setPlano).catch(() => setPlano({ liberado: true })), [condo.id]);
+  useEffect(() => {
+    carregarPlano();
+  }, [carregarPlano]);
+
   const ctx = useMemo(
     () => ({
       usuario, perfil, privados, vinculo, condo, membros, pessoas, ehGestor, ehEquipe, ir,
@@ -155,8 +186,11 @@ function Condominio({ usuario, perfil, privados, vinculo, condo, condominios, at
       recarregarMembros: carregarMembros,
       recarregarConta: carregarConta,
       setNaoLidas,
+      plano: plano || {},
+      temWhatsapp: plano?.limite_whatsapp_mes !== 0,
+      recarregarPlano: carregarPlano,
     }),
-    [usuario, perfil, privados, vinculo, condo, membros, pessoas, ehGestor, ehEquipe, ir, carregarMembros, carregarConta]
+    [usuario, perfil, privados, vinculo, condo, membros, pessoas, ehGestor, ehEquipe, ir, carregarMembros, carregarConta, plano, carregarPlano]
   );
 
   const itens = [
@@ -164,11 +198,12 @@ function Condominio({ usuario, perfil, privados, vinculo, condo, condominios, at
     ["comunicados", "Comunicados", Megaphone],
     ["agenda", "Agenda", CalendarDays],
     ["chat", "Chat", MessageCircle, naoLidas],
-    ["cameras", "Câmeras", Video],
+    ...(plano?.limite_cameras !== 0 ? [["cameras", "Câmeras", Video]] : []),
     ["prestadores", "Prestadores", Briefcase],
     ["ocorrencias", "Ocorrências", AlertTriangle],
     ...(ehGestor ? [["gestao", "Gestão", Settings, membros.filter((m) => m.status === "pendente").length]] : []),
     ["perfil", "Meu perfil", User],
+    ...(papelAdmin ? [["admin", "Administração do app", Shield]] : []),
   ];
   const paginas = { inicio: Inicio, comunicados: Comunicados, agenda: Agenda, chat: Chat, cameras: Cameras, prestadores: Prestadores, ocorrencias: Ocorrencias, gestao: ehGestor ? Gestao : Inicio, perfil: Perfil };
   const Pagina = paginas[rota] || Inicio;
@@ -176,6 +211,15 @@ function Condominio({ usuario, perfil, privados, vinculo, condo, condominios, at
     ir(r);
     setMenuAberto(false);
   };
+
+  if (!plano) return <Carregando />;
+  if (!plano.liberado) {
+    return (
+      <AppCtx.Provider value={ctx}>
+        <Bloqueado papelAdmin={papelAdmin} ativos={ativos} condominios={condominios} trocarCondo={trocarCondo} />
+      </AppCtx.Provider>
+    );
+  }
 
   return (
     <AppCtx.Provider value={ctx}>
@@ -221,6 +265,7 @@ function Condominio({ usuario, perfil, privados, vinculo, condo, condominios, at
         {menuAberto && <div className="lateral-fundo" onClick={() => setMenuAberto(false)} />}
 
         <main className="conteudo">
+          <AvisoPlano />
           <Pagina />
         </main>
 
@@ -291,6 +336,62 @@ function LayoutPrestador() {
         </div>
       </header>
       <main className="conteudo conteudo-largo">{rota === "perfil" ? <Perfil /> : <PainelPrestador />}</main>
+    </div>
+  );
+}
+
+// Faixa de aviso: teste terminando ou mensalidade em atraso (só para a gestão).
+function AvisoPlano() {
+  const { plano, ehGestor, ir } = React.useContext(AppCtx);
+  if (!ehGestor) return null;
+  if (plano.status === "teste" && plano.teste_ate) {
+    const d = diasAte(plano.teste_ate);
+    return (
+      <div className="faixa-plano">
+        <Hourglass size={16} /> Teste grátis do plano {plano.plano_nome}: {d <= 1 ? "termina hoje" : `${d} dias restantes`}.
+        <button className="link" onClick={() => ir("gestao?assinatura")}>Contratar agora</button>
+      </div>
+    );
+  }
+  if (plano.status === "inadimplente") {
+    return (
+      <div className="faixa-plano erro">
+        <Lock size={16} /> Há mensalidade em atraso. Regularize para evitar a suspensão do acesso dos moradores.
+        <button className="link" onClick={() => ir("gestao?assinatura")}>Ver faturas</button>
+      </div>
+    );
+  }
+  return null;
+}
+
+// Assinatura vencida, suspensa ou cancelada.
+function Bloqueado({ papelAdmin, ativos, condominios, trocarCondo }) {
+  const { condo, plano, ehGestor } = React.useContext(AppCtx);
+  const motivo = plano.status === "teste" ? `O período de teste terminou em ${fmtData(plano.teste_ate)}.`
+    : plano.status === "suspensa" ? "O acesso foi suspenso por falta de pagamento."
+    : plano.status === "cancelada" ? "A assinatura foi cancelada." : "Não há assinatura ativa.";
+  return (
+    <div className="tela-centro">
+      <div className="cartao onboarding bloqueado">
+        <Lock size={36} />
+        <h2>{condo.nome}: acesso pausado</h2>
+        <p>{motivo} {ehGestor ? "Seus dados estão guardados: assim que a assinatura for regularizada, tudo volta a funcionar." : "Fale com o síndico ou a administradora do condomínio."}</p>
+        {ehGestor && WHATSAPP_VENDAS && (
+          <div className="acoes-linha centro">
+            <a className="btn btn-whats" target="_blank" rel="noreferrer" href={linkWhatsapp(WHATSAPP_VENDAS, `Olá! Quero contratar o Condomínio Fácil para o ${condo.nome}.`)}><MessageCircle size={16} /> Falar com vendas</a>
+          </div>
+        )}
+        {ehGestor && <AssinaturaInline />}
+        <div className="acoes-linha centro">
+          {ativos.length > 1 && (
+            <select value={condo.id} onChange={(e) => trocarCondo(e.target.value)} aria-label="Trocar de condomínio">
+              {ativos.map((v) => <option key={v.condominio_id} value={v.condominio_id}>{condominios.find((c) => c.id === v.condominio_id)?.nome}</option>)}
+            </select>
+          )}
+          {papelAdmin && <a className="btn btn-secundario" href="#/admin">Administração do app</a>}
+          <button className="btn btn-fantasma" onClick={() => backend.auth.sair()}><LogOut size={16} /> Sair</button>
+        </div>
+      </div>
     </div>
   );
 }

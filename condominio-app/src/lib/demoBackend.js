@@ -3,7 +3,7 @@
 // reais: aqui não existe segurança de verdade (as senhas de teste ficam
 // no próprio navegador). Em produção, o backend Supabase é usado.
 
-const CHAVE = "condominio-facil-demo-v1";
+const CHAVE = "condominio-facil-demo-v2";
 const uid = () => crypto.randomUUID();
 const agora = () => new Date().toISOString();
 const emDias = (d, h = 0, m = 0) => {
@@ -38,6 +38,10 @@ function semear() {
   ];
   const usuarios = privados.map((p) => ({ id: p.id, email: p.email, senha: "demo1234" }));
   usuarios.push({ id: uid(), email: "novo@demo.com", senha: "demo1234", semPerfil: true });
+  const ADMIN = uid();
+  perfis.push({ id: ADMIN, nome: "Você (dono do app)", tipo: "pessoa" });
+  privados.push({ id: ADMIN, email: "admin@demo.com", whatsapp: "5511900000000", whatsapp_optin: false });
+  usuarios.push({ id: ADMIN, email: "admin@demo.com", senha: "demo1234" });
 
   const m = (user_id, papel, bloco, unidade, status = "ativo") => ({
     id: uid(), condominio_id: C, user_id, papel, bloco, unidade, status, criado_em: agora(),
@@ -54,11 +58,66 @@ function semear() {
     criado_por: U.sindico, criado_em: agora(),
   }));
 
+  // ---- Plataforma (venda para vários condomínios) ----
+  const mes = (n, dia = 1) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(dia); return d.toISOString().slice(0, 10); };
+  const outros = [
+    { nome: "Edifício Aurora", endereco: "Av. Paulista, 900 — São Paulo/SP", plano: "premium", status: "ativa", valor: 549, origem: "indicação", resp: "Marcos Prado (síndico profissional)", desde: -8 },
+    { nome: "Condomínio Vila Verde", endereco: "Rua das Acácias, 45 — Campinas/SP", plano: "essencial", status: "inadimplente", valor: 149, origem: "site", resp: "Lúcia Ferraz", desde: -5 },
+    { nome: "Residencial Bela Vista", endereco: "Rua Ipê, 300 — Santo André/SP", plano: "profissional", status: "teste", valor: 299, teste: 5, origem: "site", resp: "Ricardo Alves", desde: 0 },
+    { nome: "Edifício Solar", endereco: "Rua do Sol, 12 — Guarulhos/SP", plano: "essencial", status: "teste", valor: 149, teste: -3, origem: "Instagram", resp: "Patrícia Gomes", desde: 0 },
+    { nome: "Parque das Águas", endereco: "Estrada do Lago, 1500 — Jundiaí/SP", plano: "profissional", status: "ativa", valor: 269, origem: "administradora parceira", resp: "Adm. Lima & Cia", desde: -3 },
+    { nome: "Torre Norte", endereco: "Rua Norte, 77 — Osasco/SP", plano: "essencial", status: "cancelada", valor: 149, origem: "site", resp: "João Batista", desde: -6 },
+  ].map((o) => ({ ...o, id: uid(), codigo: Math.random().toString(36).slice(2, 10).toUpperCase() }));
+  const assinaturas = [
+    { condominio_id: C, plano_id: "profissional", status: "ativa", teste_ate: null, valor_mensal: 299, ciclo: "mensal", dia_vencimento: 10, responsavel_nome: "Ana Souza", responsavel_email: "sindico@demo.com", responsavel_telefone: "5511999990001", documento: "12.345.678/0001-90", origem: "cadastro no app", observacoes: "Cliente desde o lançamento.", criado_em: mes(-4, 3), atualizado_em: agora(), cancelado_em: null },
+    ...outros.map((o) => ({
+      condominio_id: o.id, plano_id: o.plano, status: o.status, teste_ate: o.teste != null ? emDias(o.teste) : null, valor_mensal: o.valor, ciclo: "mensal", dia_vencimento: 10,
+      responsavel_nome: o.resp, responsavel_email: null, responsavel_telefone: null, documento: null, origem: o.origem, observacoes: null,
+      criado_em: o.teste != null ? emDias(o.teste - 14) : mes(o.desde, 5), atualizado_em: agora(), cancelado_em: o.status === "cancelada" ? emDias(-20) : null,
+    })),
+  ];
+  const faturas = [];
+  for (const a of assinaturas.filter((x) => ["ativa", "inadimplente", "cancelada"].includes(x.status))) {
+    for (const n of [-3, -2, -1, 0]) {
+      if (a.status === "cancelada" && n > -2) continue;
+      if (new Date(a.criado_em) > new Date(mes(n, 28))) continue;
+      const venc = mes(n, 10);
+      const vencida = new Date(venc) < new Date();
+      const status = a.status === "inadimplente" && n >= -1 ? (vencida ? "vencida" : "aberta") : n === 0 && !vencida ? "aberta" : "paga";
+      faturas.push({ id: uid(), condominio_id: a.condominio_id, competencia: mes(n), valor: a.valor_mensal, vencimento: venc, status, pago_em: status === "paga" ? new Date(venc).toISOString() : null, forma_pagamento: status === "paga" ? "PIX" : null, link_pagamento: null, observacao: null, criado_em: mes(n) });
+    }
+  }
+  const lead = (nome_condominio, contato_nome, cargo, cidade, unidades, origem, etapa, plano_interesse, dias, obs) => ({
+    id: uid(), nome_condominio, contato_nome, cargo, telefone: "55119" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0"), email: null, cidade, unidades, origem, etapa, plano_interesse,
+    valor_estimado: { essencial: 149, profissional: 299, premium: 549 }[plano_interesse], proximo_contato: etapa === "fechado" || etapa === "perdido" ? null : mes(0, Math.min(28, new Date().getDate() + dias)),
+    motivo_perda: etapa === "perdido" ? "Preço — ficou com planilha" : null, observacoes: obs, responsavel_id: ADMIN, condominio_id: null, criado_em: emDias(-dias * 2), atualizado_em: emDias(-dias),
+  });
+  const leads = [
+    lead("Residencial Primavera", "Sônia Reis", "síndica", "São Paulo", 120, "site", "novo", "profissional", 1, "Pediu demonstração pelo site."),
+    lead("Edifício Mirante", "Paulo César", "síndico", "Santos", 48, "indicação", "contato", "essencial", 2, "Indicado pela síndica do Aurora."),
+    lead("Condomínio Jardins", "Adm. Horizonte", "administradora", "São Paulo", 260, "administradora", "demonstracao", "premium", 3, "Administradora com 30 condomínios — potencial parceria."),
+    lead("Villa Toscana", "Helena Dias", "conselheira", "Sorocaba", 90, "Instagram", "proposta", "profissional", 4, "Proposta enviada com 10% desconto no anual."),
+    lead("Edifício Copacabana", "Rui Nogueira", "síndico", "Campinas", 36, "site", "perdido", "essencial", 6, null),
+    lead("Parque das Águas", "Adm. Lima & Cia", "administradora", "Jundiaí", 180, "administradora parceira", "fechado", "profissional", 30, "Fechado com 10% de desconto de parceiro."),
+  ];
+
   return {
     usuarios,
     sessao: null,
     t: {
-      condominios: [{ id: C, nome: "Residencial Jardim das Flores", endereco: "Rua das Palmeiras, 120 — São Paulo/SP", codigo_convite: "FLORES24", criado_em: agora() }],
+      condominios: [
+        { id: C, nome: "Residencial Jardim das Flores", endereco: "Rua das Palmeiras, 120 — São Paulo/SP", codigo_convite: "FLORES24", criado_em: mes(-4, 3) },
+        ...outros.map((o) => ({ id: o.id, nome: o.nome, endereco: o.endereco, codigo_convite: o.codigo, criado_em: o.desde ? mes(o.desde, 5) : emDias(-10) })),
+      ],
+      planos: [
+        { id: "essencial", nome: "Essencial", descricao: "Para condomínios pequenos se organizarem: agenda, chat, comunicados, ocorrências e prestadores.", preco_mensal: 149, limite_unidades: 60, limite_cameras: 0, limite_whatsapp_mes: 0, destaque: false, ativo: true, ordem: 1 },
+        { id: "profissional", nome: "Profissional", descricao: "O mais escolhido: tudo do Essencial + avisos no WhatsApp e câmeras.", preco_mensal: 299, limite_unidades: 200, limite_cameras: 8, limite_whatsapp_mes: 1000, destaque: true, ativo: true, ordem: 2 },
+        { id: "premium", nome: "Premium", descricao: "Para condomínios grandes e síndicos profissionais: limites ampliados e câmeras ilimitadas.", preco_mensal: 549, limite_unidades: 500, limite_cameras: null, limite_whatsapp_mes: 5000, destaque: false, ativo: true, ordem: 3 },
+      ],
+      assinaturas,
+      faturas,
+      leads,
+      admins_plataforma: [{ id: ADMIN, user_id: ADMIN, papel: "dono", criado_em: agora() }],
       perfis,
       perfis_privados: privados,
       membros: [
@@ -207,6 +266,11 @@ export function criarBackendDemo() {
       l.user_id = eu();
     }
     if (tabela === "ocorrencias") l.atualizado_em = agora();
+    if (tabela === "cameras") {
+      const lim = plano(l.condominio_id)?.limite_cameras;
+      if (lim === 0) erro("O plano atual não inclui câmeras. Faça upgrade para o Profissional.");
+      if (lim != null && tab("cameras").filter((c) => c.condominio_id === l.condominio_id).length >= lim) erro(`Limite de ${lim} câmeras do plano atingido.`);
+    }
     return l;
   }
 
@@ -221,13 +285,91 @@ export function criarBackendDemo() {
     prestador_horarios: () => ({ status: "livre" }),
   };
 
+  const assinatura = (c) => tab("assinaturas").find((a) => a.condominio_id === c);
+  const plano = (c) => tab("planos").find((p) => p.id === assinatura(c)?.plano_id);
+  const liberada = (c) => { const a = assinatura(c); return !!a && (["ativa", "inadimplente"].includes(a.status) || (a.status === "teste" && new Date(a.teste_ate) > new Date())); };
+  const unidadesEmUso = (c) => new Set(tab("membros").filter((m) => m.condominio_id === c && m.status === "ativo" && m.unidade && !["porteiro", "funcionario", "administradora"].includes(m.papel)).map((m) => `${m.bloco || ""}/${m.unidade}`.toLowerCase())).size;
+  const souAdmin = () => tab("admins_plataforma").some((a) => a.user_id === eu());
+  const exigirAdmin = () => { if (!souAdmin()) erro("Apenas administradores da plataforma."); };
+  const desde = (dias) => new Date(Date.now() - dias * 864e5).toISOString();
+  const inicioMes = () => { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d.toISOString(); };
+
   const rpcs = {
+    situacao_condominio({ p_condominio }) {
+      const a = assinatura(p_condominio); const p = plano(p_condominio);
+      return {
+        status: a?.status || "sem_assinatura", liberado: liberada(p_condominio), teste_ate: a?.teste_ate, plano_id: p?.id, plano_nome: p?.nome,
+        limite_unidades: p?.limite_unidades, limite_cameras: p?.limite_cameras, limite_whatsapp_mes: p?.limite_whatsapp_mes,
+        unidades_em_uso: unidadesEmUso(p_condominio),
+        whatsapp_mes: tab("whatsapp_envios").filter((w) => w.condominio_id === p_condominio && w.status !== "erro" && w.criado_em >= inicioMes()).length,
+      };
+    },
+    admin_criar_condominio({ p_nome, p_endereco, p_plano, p_status, p_valor, p_teste_dias, p_responsavel_nome, p_responsavel_email, p_responsavel_telefone, p_origem, p_lead }) {
+      exigirAdmin();
+      if (!p_nome?.trim()) erro("Informe o nome do condomínio.");
+      const id = uid(); const codigo = Math.random().toString(36).slice(2, 10).toUpperCase();
+      tab("condominios").push({ id, nome: p_nome.trim(), endereco: p_endereco, codigo_convite: codigo, criado_em: agora() });
+      tab("conversas").push({ id: uid(), condominio_id: id, tipo: "geral", titulo: "Geral do condomínio", criado_por: null, criado_em: agora() });
+      const st = p_status || "teste";
+      tab("assinaturas").push({ condominio_id: id, plano_id: p_plano, status: st, teste_ate: st === "teste" ? emDias(p_teste_dias || 14) : null,
+        valor_mensal: p_valor ?? tab("planos").find((p) => p.id === p_plano)?.preco_mensal, ciclo: "mensal", dia_vencimento: 10,
+        responsavel_nome: p_responsavel_nome, responsavel_email: p_responsavel_email, responsavel_telefone: p_responsavel_telefone, origem: p_origem, criado_em: agora(), atualizado_em: agora() });
+      if (p_lead) Object.assign(tab("leads").find((l) => l.id === p_lead) || {}, { etapa: "fechado", condominio_id: id, atualizado_em: agora() });
+      return { id, codigo_convite: codigo };
+    },
+    admin_metricas() {
+      exigirAdmin();
+      return tab("condominios").map((c) => {
+        const de = (t) => tab(t).filter((x) => x.condominio_id === c.id);
+        const datas = [...de("mensagens"), ...de("reservas"), ...de("ocorrencias")].map((x) => x.criado_em).sort();
+        return {
+          condominio_id: c.id, membros_ativos: de("membros").filter((m) => m.status === "ativo").length, pendentes: de("membros").filter((m) => m.status === "pendente").length,
+          unidades: unidadesEmUso(c.id), mensagens_30d: de("mensagens").filter((x) => x.criado_em > desde(30)).length, reservas_30d: de("reservas").filter((x) => x.criado_em > desde(30)).length,
+          ocorrencias_abertas: de("ocorrencias").filter((x) => x.status !== "resolvida").length, whatsapp_mes: de("whatsapp_envios").filter((x) => x.criado_em >= inicioMes()).length,
+          ultima_atividade: datas[datas.length - 1] || null,
+        };
+      });
+    },
+    gerar_faturas({ p_competencia }) {
+      exigirAdmin();
+      const comp = `${p_competencia.slice(0, 7)}-01`; let n = 0;
+      for (const a of tab("assinaturas").filter((x) => ["ativa", "inadimplente"].includes(x.status) && x.valor_mensal > 0)) {
+        if (a.ciclo === "anual" && new Date(a.criado_em).getMonth() !== new Date(comp + "T12:00").getMonth()) continue;
+        if (tab("faturas").some((f) => f.condominio_id === a.condominio_id && f.competencia === comp)) continue;
+        tab("faturas").push({ id: uid(), condominio_id: a.condominio_id, competencia: comp, valor: a.ciclo === "anual" ? a.valor_mensal * 10 : a.valor_mensal,
+          vencimento: `${comp.slice(0, 8)}${String(a.dia_vencimento).padStart(2, "0")}`, status: "aberta", pago_em: null, criado_em: agora() });
+        n++;
+      }
+      return n;
+    },
+    atualizar_inadimplencia() {
+      exigirAdmin();
+      const hoje = new Date().toISOString().slice(0, 10); let f = 0, a = 0;
+      for (const x of tab("faturas")) if (x.status === "aberta" && x.vencimento < hoje) { x.status = "vencida"; f++; }
+      const limite = new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10);
+      for (const s of tab("assinaturas")) if (s.status === "ativa" && tab("faturas").some((x) => x.condominio_id === s.condominio_id && x.status === "vencida" && x.vencimento < limite)) { s.status = "inadimplente"; a++; }
+      return { faturas_vencidas: f, assinaturas_inadimplentes: a };
+    },
+    admin_adicionar({ p_email, p_papel }) {
+      if (!tab("admins_plataforma").some((x) => x.user_id === eu() && x.papel === "dono")) erro("Apenas o dono da plataforma.");
+      const u = db.usuarios.find((x) => x.email === p_email.trim().toLowerCase());
+      if (!u) erro("Essa pessoa precisa criar uma conta no app primeiro.");
+      const ex = tab("admins_plataforma").find((x) => x.user_id === u.id);
+      if (ex) ex.papel = p_papel; else tab("admins_plataforma").push({ id: u.id, user_id: u.id, papel: p_papel, criado_em: agora() });
+    },
+    solicitar_contato({ p_nome, p_condominio, p_telefone, p_email, p_cidade, p_unidades, p_cargo, p_plano, p_mensagem }) {
+      if (!p_condominio?.trim() || (!p_telefone?.trim() && !p_email?.trim())) erro("Informe o condomínio e um telefone ou e-mail.");
+      tab("leads").push({ id: uid(), nome_condominio: p_condominio.trim(), contato_nome: p_nome, cargo: p_cargo, telefone: p_telefone, email: p_email, cidade: p_cidade,
+        unidades: p_unidades, origem: "site", etapa: "novo", plano_interesse: p_plano || null, valor_estimado: null, proximo_contato: null, observacoes: p_mensagem, criado_em: agora(), atualizado_em: agora() });
+    },
     criar_condominio({ p_nome, p_endereco, p_bloco, p_unidade }) {
       if (!p_nome?.trim()) erro("Informe o nome do condomínio.");
       const id = uid();
       tab("condominios").push({ id, nome: p_nome.trim(), endereco: p_endereco, codigo_convite: Math.random().toString(36).slice(2, 10).toUpperCase(), criado_em: agora() });
       tab("membros").push({ id: uid(), condominio_id: id, user_id: eu(), papel: "sindico", bloco: p_bloco, unidade: p_unidade, status: "ativo", criado_em: agora() });
       tab("conversas").push({ id: uid(), condominio_id: id, tipo: "geral", titulo: "Geral do condomínio", criado_por: eu(), criado_em: agora() });
+      tab("assinaturas").push({ condominio_id: id, plano_id: "profissional", status: "teste", teste_ate: emDias(14), valor_mensal: 299, ciclo: "mensal", dia_vencimento: 10,
+        responsavel_email: tab("perfis_privados").find((p) => p.id === eu())?.email, origem: "cadastro no app", criado_em: agora(), atualizado_em: agora() });
       return id;
     },
     entrar_condominio({ p_codigo, p_papel, p_bloco, p_unidade }) {
@@ -276,7 +418,8 @@ export function criarBackendDemo() {
   const tabelaDoRpc = {
     criar_condominio: "membros", entrar_condominio: "membros", abrir_conversa_direta: "conversas",
     criar_grupo: "conversas", marcar_lida: "conversa_membros", solicitar_horario: "prestador_horarios",
-    cancelar_solicitacao: "prestador_horarios",
+    cancelar_solicitacao: "prestador_horarios", situacao_condominio: null, admin_criar_condominio: "assinaturas", admin_metricas: null,
+    gerar_faturas: "faturas", atualizar_inadimplencia: "faturas", admin_adicionar: "admins_plataforma", solicitar_contato: "leads",
   };
 
   return {
@@ -361,21 +504,31 @@ export function criarBackendDemo() {
       await espera();
       const l = tab(tabela).find((x) => x[chave] === id);
       if (!l) erro("Registro não encontrado.");
+      if (tabela === "membros" && patch.status === "ativo" && l.status !== "ativo" && l.unidade && !["porteiro", "funcionario", "administradora"].includes(l.papel)) {
+        const lim = plano(l.condominio_id)?.limite_unidades;
+        const chave = (m) => `${m.bloco || ""}/${m.unidade}`.toLowerCase();
+        if (lim != null && !tab("membros").some((m) => m.condominio_id === l.condominio_id && m.status === "ativo" && m.unidade && chave(m) === chave(l)) && unidadesEmUso(l.condominio_id) >= lim)
+          erro(`Limite de ${lim} unidades do plano atingido. Faça upgrade do plano para aprovar mais unidades.`);
+      }
+      if (tabela === "faturas" && patch.status === "paga" && l.status !== "paga") {
+        const a = tab("assinaturas").find((x) => x.condominio_id === l.condominio_id);
+        if (a && ["inadimplente", "suspensa"].includes(a.status) && !tab("faturas").some((f) => f.condominio_id === l.condominio_id && f.status === "vencida" && f.id !== l.id)) a.status = "ativa";
+      }
       if (tabela === "membros" && l.user_id === eu() && (("papel" in patch && patch.papel !== l.papel) || ("status" in patch && patch.status !== l.status)))
         erro("Você não pode alterar o seu próprio papel ou status.");
       Object.assign(l, patch, tabela === "ocorrencias" ? { atualizado_em: agora() } : {});
       salvar(tabela);
       return { ...l };
     },
-    async remover(tabela, id) {
+    async remover(tabela, id, chave = "id") {
       await espera();
-      db.t[tabela] = tab(tabela).filter((x) => x.id !== id);
+      db.t[tabela] = tab(tabela).filter((x) => x[chave] !== id);
       salvar(tabela);
     },
     async rpc(nome, args) {
       await espera();
       const r = rpcs[nome](args);
-      salvar(tabelaDoRpc[nome]);
+      if (tabelaDoRpc[nome]) salvar(tabelaDoRpc[nome]);
       return r;
     },
     async enviarArquivo(arquivo) {

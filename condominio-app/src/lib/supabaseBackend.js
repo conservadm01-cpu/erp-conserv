@@ -76,8 +76,8 @@ export function criarBackendSupabase(url, chave) {
       if (!linhas.length) throw new Error("Você não tem permissão para alterar este registro.");
       return linhas[0];
     },
-    async remover(tabela, id) {
-      ok(await sb.from(tabela).delete().eq("id", id));
+    async remover(tabela, id, chave = "id") {
+      ok(await sb.from(tabela).delete().eq(chave, id));
     },
     async rpc(nome, args) {
       return ok(await sb.rpc(nome, args));
