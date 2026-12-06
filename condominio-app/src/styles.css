@@ -853,3 +853,12 @@ fieldset.sem-borda { border: 0; padding: 0; margin: 0; }
   .pasta-ag-acoes { grid-column: 1 / -1; justify-content: flex-start; }
 }
 .segmentado.pequeno.pasta-ver { display: flex; }
+/* Minha pasta → anexos */
+.btn-anexar { border: 1.5px dashed #98a2b3; background: #fff; color: #344054; cursor: pointer; }
+.btn-anexar:hover { border-color: var(--verde-2); color: var(--verde); background: #f6fef9; }
+.pasta-anexo { display: inline-flex; align-items: center; gap: 0; }
+.pasta-anexo label.btn { cursor: pointer; padding-left: 6px; padding-right: 6px; }
+.pasta-navmes { margin-top: 0; }
+.pasta-grupo h2 small { font-weight: 400; }
+.pasta-arquivo-escolhido { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: #f2f4f7; border-radius: 8px; font-size: .9rem; }
+.pasta-arquivo-escolhido span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

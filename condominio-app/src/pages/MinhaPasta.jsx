@@ -135,8 +135,35 @@ export default function MinhaPasta() {
 }
 
 // ------------------------------------------------------------------ Contas
+const ACEITA = "application/pdf,image/*";
+
+// Botão de anexo: sem arquivo → "Anexar …" (abre câmera/arquivos); com arquivo → abrir + trocar.
+function Anexo({ arquivo, rotulo, aoEscolher }) {
+  const avisar = useAviso();
+  const escolher = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) aoEscolher(f); };
+  if (!arquivo) {
+    return (
+      <label className="btn btn-anexar">
+        <Paperclip size={16} /><span>Anexar {rotulo.toLowerCase()}</span>
+        <input type="file" accept={ACEITA} hidden onChange={escolher} />
+      </label>
+    );
+  }
+  return (
+    <span className="pasta-anexo">
+      <button className="btn btn-secundario" onClick={() => abrirArquivo(arquivo, avisar)} title={`Ver ${rotulo.toLowerCase()}`}><FileText size={16} /><span>{rotulo}</span></button>
+      <label className="btn btn-fantasma" title={`Trocar ${rotulo.toLowerCase()}`} aria-label={`Trocar ${rotulo.toLowerCase()}`}>
+        <RefreshCw size={14} />
+        <input type="file" accept={ACEITA} hidden onChange={escolher} />
+      </label>
+    </span>
+  );
+}
+
 function Contas({ contas, google }) {
   const recarregar = google.aposMudar;
+  const { usuario } = useApp();
+  const [modo, setModo] = useState("mes");
   const hoje = new Date();
   const [mes, setMes] = useState({ a: hoje.getFullYear(), m: hoje.getMonth() });
   const [editar, setEditar] = useState(null);
@@ -159,7 +186,23 @@ function Contas({ contas, google }) {
   const pagas = doMes.filter((c) => c.pago_em);
   const mudarMes = (n) => setMes(({ a, m }) => { const d = new Date(a, m + n, 1); return { a: d.getFullYear(), m: d.getMonth() }; });
 
-  const desfazer = (c) => rodar(async () => { await backend.atualizar("minhas_contas", c.id, { pago_em: null, comprovante_url: null }); recarregar(); }, "Conta voltou para “a pagar”.");
+  const desfazer = (c) => rodar(async () => { await backend.atualizar("minhas_contas", c.id, { pago_em: null }); recarregar(); }, "Conta voltou para “a pagar”.");
+  // Anexar comprovante numa conta ainda não paga já abre o "Marcar como paga" com o arquivo.
+  const anexar = (c, campo, arquivo) => {
+    if (campo === "comprovante_url" && !c.pago_em) { setPagar({ ...c, _arquivo: arquivo }); return; }
+    return rodar(async () => {
+      const ref = await backend.enviarArquivoPrivado(arquivo, usuario.id);
+      await backend.atualizar("minhas_contas", c.id, { [campo]: ref });
+      if (c[campo]) await backend.apagarArquivoPrivado?.(c[campo]);
+      recarregar();
+    }, campo === "boleto_url" ? (c.boleto_url ? "Conta trocada." : "Conta anexada.") : (c.comprovante_url ? "Comprovante trocado." : "Comprovante anexado."));
+  };
+  const anexos = (c) => (
+    <>
+      <Anexo arquivo={c.boleto_url} rotulo="Conta" aoEscolher={(f) => anexar(c, "boleto_url", f)} />
+      <Anexo arquivo={c.comprovante_url} rotulo="Comprovante" aoEscolher={(f) => anexar(c, "comprovante_url", f)} />
+    </>
+  );
   const excluir = (c) => confirmar(`Excluir a conta “${c.descricao || TIPOS_CONTA[c.tipo][0]}” de ${fmtDia(c.vencimento)}?`).then((ok) => ok && rodar(async () => {
     await google.remover("minhas_contas", c);
     for (const ref of [c.boleto_url, c.comprovante_url]) await backend.apagarArquivoPrivado?.(ref);
@@ -169,10 +212,17 @@ function Contas({ contas, google }) {
   return (
     <>
       <div className="pasta-mes">
+        <div className="segmentado pequeno pasta-ver">
+          <button className={modo === "mes" ? "ativo" : ""} onClick={() => setModo("mes")}>Contas do mês</button>
+          <button className={modo === "comprovantes" ? "ativo" : ""} onClick={() => setModo("comprovantes")}>Comprovantes</button>
+        </div>
+        <Botao icone={Plus} onClick={() => setEditar({ tipo: "condominio", vencimento: `${prefixo}-10`, recorrente: true })}>Nova conta</Botao>
+      </div>
+      {modo === "comprovantes" ? <Comprovantes contas={contas} anexos={anexos} /> : (<>
+      <div className="pasta-mes pasta-navmes">
         <button className="btn btn-fantasma" aria-label="Mês anterior" onClick={() => mudarMes(-1)}><ChevronLeft size={18} /></button>
         <strong>{nomeMes(mes.a, mes.m)}</strong>
         <button className="btn btn-fantasma" aria-label="Próximo mês" onClick={() => mudarMes(1)}><ChevronRight size={18} /></button>
-        <Botao icone={Plus} onClick={() => setEditar({ tipo: "condominio", vencimento: `${prefixo}-10`, recorrente: true })}>Nova conta</Botao>
       </div>
 
       <div className="grade-kpi">
@@ -211,8 +261,7 @@ function Contas({ contas, google }) {
                     ? <Botao icone={CheckCircle2} onClick={() => setPagar(c)}>Marcar como paga</Botao>
                     : <Botao variante="fantasma" icone={Undo2} onClick={() => desfazer(c)}>Desfazer</Botao>}
                   {c.codigo && !c.pago_em && <BotaoCopiar texto={c.codigo} rotulo="Copiar código" aviso="Código copiado! Cole no app do banco." />}
-                  {c.boleto_url && <Botao variante="secundario" icone={Paperclip} onClick={() => abrirArquivo(c.boleto_url, avisar)}>Boleto</Botao>}
-                  {c.comprovante_url && <Botao variante="secundario" icone={FileText} onClick={() => abrirArquivo(c.comprovante_url, avisar)}>Comprovante</Botao>}
+                  {anexos(c)}
                   <button className="btn btn-fantasma" aria-label="Editar conta" title="Editar" onClick={() => setEditar(c)}><Pencil size={16} /></button>
                   <button className="btn btn-fantasma" aria-label="Excluir conta" title="Excluir" onClick={() => excluir(c)}><Trash2 size={16} /></button>
                 </div>
@@ -221,9 +270,48 @@ function Contas({ contas, google }) {
           })}
         </ul>
       )}
+      </>)}
 
       {editar && <EditarConta conta={editar} aoFechar={() => setEditar(null)} aoSalvar={() => { setEditar(null); recarregar(); }} />}
       {pagar && <PagarConta conta={pagar} contas={contas} aoFechar={() => setPagar(null)} aoSalvar={() => { setPagar(null); recarregar(); }} />}
+    </>
+  );
+}
+
+// Todas as contas pagas, por mês do pagamento, com o comprovante guardado.
+function Comprovantes({ contas, anexos }) {
+  const pagas = contas.filter((c) => c.pago_em).sort((a, b) => b.pago_em.localeCompare(a.pago_em));
+  const semComprovante = pagas.filter((c) => !c.comprovante_url).length;
+  if (!pagas.length) return <Vazio icone={FileText} titulo="Nenhuma conta paga ainda">Quando marcar uma conta como paga, anexe o comprovante. Ele fica guardado aqui, organizado por mês.</Vazio>;
+  const grupos = [];
+  for (const c of pagas) { const m = c.pago_em.slice(0, 7); const g = grupos[grupos.length - 1]; if (g && g.m === m) g.l.push(c); else grupos.push({ m, l: [c] }); }
+  return (
+    <>
+      <div className={`alerta ${semComprovante ? "alerta-aviso" : "alerta-info"}`}>
+        <FileText size={16} />
+        <span>{pagas.length - semComprovante} comprovante{pagas.length - semComprovante === 1 ? "" : "s"} guardado{pagas.length - semComprovante === 1 ? "" : "s"}.{semComprovante ? ` ${semComprovante} conta${semComprovante > 1 ? "s pagas estão" : " paga está"} sem comprovante: toque em “Anexar comprovante”.` : " Tudo em ordem!"}</span>
+      </div>
+      {grupos.map(({ m, l }) => (
+        <section key={m} className="pasta-grupo">
+          <h2>{nomeMes(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1)} <small className="sub">· {fmtMoeda(l.reduce((t, c) => t + (Number(c.valor) || 0), 0))}</small></h2>
+          <ul className="pasta-contas">
+            {l.map((c) => {
+              const [nome, emoji] = TIPOS_CONTA[c.tipo] || TIPOS_CONTA.outro;
+              return (
+                <li key={c.id} className={`cartao pasta-conta ${c.comprovante_url ? "conta-verde" : "conta-amarelo"}`}>
+                  <span className="pasta-emoji" aria-hidden>{emoji}</span>
+                  <div className="pasta-conta-info">
+                    <strong>{nome}{c.descricao ? <small> · {c.descricao}</small> : null}</strong>
+                    <span className="sub">Paga em {fmtDia(c.pago_em)} · vencimento {fmtDia(c.vencimento)}</span>
+                  </div>
+                  <strong className="pasta-valor">{c.valor != null ? fmtMoeda(c.valor) : "—"}</strong>
+                  <div className="pasta-acoes">{anexos(c)}</div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
     </>
   );
 }
@@ -260,6 +348,9 @@ function EditarConta({ conta, aoFechar, aoSalvar }) {
           ))}
         </div>
       </Campo>
+      <Campo rotulo="📷 Foto ou PDF da conta (opcional)" dica={conta.boleto_url && !boleto ? "Já há um arquivo. Escolha outro para substituir." : "No celular, dá para tirar a foto da conta na hora ou anexar o PDF que chegou por e-mail."}>
+        <input type="file" accept={ACEITA} onChange={(e) => setBoleto(e.target.files[0] || null)} />
+      </Campo>
       <Campo rotulo="Descrição (opcional)"><input value={f.descricao || ""} onChange={set("descricao")} placeholder="Ex.: Sabesp, Enel, Vivo Fibra…" /></Campo>
       <div className="linha">
         <Campo rotulo="Valor (R$)"><input inputMode="decimal" value={f.valor} onChange={set("valor")} placeholder="0,00" /></Campo>
@@ -267,9 +358,6 @@ function EditarConta({ conta, aoFechar, aoSalvar }) {
       </div>
       <Campo rotulo="Código de barras ou PIX copia e cola (opcional)" dica="Assim você copia com um toque na hora de pagar.">
         <input value={f.codigo || ""} onChange={set("codigo")} placeholder="Linha digitável do boleto" />
-      </Campo>
-      <Campo rotulo="Boleto ou fatura (PDF ou foto, opcional)" dica={conta.boleto_url && !boleto ? "Já há um arquivo. Escolha outro para substituir." : null}>
-        <input type="file" accept="application/pdf,image/*" onChange={(e) => setBoleto(e.target.files[0] || null)} />
       </Campo>
       <label className="check"><input type="checkbox" checked={!!f.recorrente} onChange={set("recorrente")} /> Conta fixa: criar a do mês seguinte quando eu pagar esta</label>
     </Modal>
@@ -279,14 +367,14 @@ function EditarConta({ conta, aoFechar, aoSalvar }) {
 function PagarConta({ conta, contas, aoFechar, aoSalvar }) {
   const { usuario } = useApp();
   const [data, setData] = useState(dataISO(new Date()));
-  const [comprovante, setComprovante] = useState(null);
+  const [comprovante, setComprovante] = useState(conta._arquivo || null);
   const [rodar, ocupado] = useAcao();
   const proxVenc = somarMes(conta.vencimento, 1);
   const jaExisteProxima = contas.some((c) => c.id !== conta.id && c.tipo === conta.tipo && (c.descricao || "") === (conta.descricao || "") && c.vencimento.slice(0, 7) === proxVenc.slice(0, 7));
   const criarProxima = conta.recorrente && !jaExisteProxima;
 
   const salvar = () => rodar(async () => {
-    const comprovante_url = comprovante ? await backend.enviarArquivoPrivado(comprovante, usuario.id) : null;
+    const comprovante_url = comprovante ? await backend.enviarArquivoPrivado(comprovante, usuario.id) : conta.comprovante_url || null;
     await backend.atualizar("minhas_contas", conta.id, { pago_em: data, comprovante_url });
     if (criarProxima) {
       await backend.inserir("minhas_contas", { tipo: conta.tipo, descricao: conta.descricao, valor: conta.valor, vencimento: proxVenc, recorrente: true });
@@ -300,8 +388,10 @@ function PagarConta({ conta, contas, aoFechar, aoSalvar }) {
       <p>{conta.descricao || TIPOS_CONTA[conta.tipo]?.[0]} · vencimento {fmtDia(conta.vencimento)}{conta.valor != null ? ` · ${fmtMoeda(conta.valor)}` : ""}</p>
       {conta.codigo && <Campo rotulo="Código para pagar"><div className="pasta-codigo"><code>{conta.codigo}</code><BotaoCopiar texto={conta.codigo} aviso="Código copiado! Cole no app do banco." /></div></Campo>}
       <Campo rotulo="Data do pagamento"><input type="date" value={data} max={dataISO(new Date())} onChange={(e) => setData(e.target.value)} /></Campo>
-      <Campo rotulo="Comprovante (opcional)" dica="Foto ou PDF do comprovante. Fica guardado só para você.">
-        <input type="file" accept="application/pdf,image/*" onChange={(e) => setComprovante(e.target.files[0] || null)} />
+      <Campo rotulo="📎 Comprovante (opcional)" dica={comprovante ? null : "Foto ou PDF do comprovante (print do app do banco serve). Fica guardado só para você."}>
+        {comprovante
+          ? <div className="pasta-arquivo-escolhido"><FileText size={16} /> <span>{comprovante.name}</span> <button type="button" className="link" onClick={() => setComprovante(null)}>trocar</button></div>
+          : <input type="file" accept={ACEITA} onChange={(e) => setComprovante(e.target.files[0] || null)} />}
       </Campo>
       {criarProxima && <p className="sub">🔁 Conta fixa: a de {fmtDia(proxVenc)} será criada automaticamente.</p>}
     </Modal>
