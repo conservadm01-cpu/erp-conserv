@@ -4,6 +4,7 @@ import { useApp } from "../lib/contexto.js";
 import { useLista } from "../lib/hooks.js";
 import { fmtDataCurta, fmtHora, fmtRelativo, TIPOS_SERVICO } from "../lib/util.js";
 import { Selo, Vazio } from "../components/ui.jsx";
+import { jogouHoje, sequenciaPalavra } from "./jogos/comum.js";
 
 export default function Inicio() {
   const { condo, usuario, perfil, ehGestor, membros, ir, nome } = useApp();
@@ -106,6 +107,8 @@ export default function Inicio() {
         </section>
       </div>
 
+      <JogoDoDia />
+
       <div className="atalhos">
         <button onClick={() => ir("agenda")}><CalendarDays size={22} />Reservar espaço</button>
         <button onClick={() => ir("chat")}><MessageCircle size={22} />Falar com a gestão</button>
@@ -113,5 +116,23 @@ export default function Inicio() {
         <button onClick={() => ir("prestadores")}><Wrench size={22} />Achar prestador</button>
       </div>
     </div>
+  );
+}
+
+// Chamada diária para a Palavra do Dia (traz o morador de volta todo dia).
+function JogoDoDia() {
+  const { condo, usuario, ir } = useApp();
+  const [minhas] = useLista("jogo_partidas", { where: [["condominio_id", "eq", condo.id], ["user_id", "eq", usuario.id]], order: ["criado_em", "desc"], limit: 60 });
+  const feito = jogouHoje(minhas, "palavra");
+  const seq = sequenciaPalavra(minhas);
+  return (
+    <button className={`jogo-do-dia ${feito ? "feito" : ""}`} onClick={() => ir(feito ? "jogos" : "jogos?jogo=palavra")}>
+      <span className="jdd-emoji">{feito ? "✅" : "🔤"}</span>
+      <span className="jdd-texto">
+        <strong>{feito ? "Palavra do Dia concluída!" : "Palavra do Dia: novo desafio!"}</strong>
+        <small>{feito ? "Volte amanhã para manter a sequência. Que tal um passatempo?" : "Descubra a palavra do condomínio em até 6 tentativas."}{seq > 0 ? ` 🔥 ${seq} dia(s) seguidos` : ""}</small>
+      </span>
+      <span className="jdd-ir">{feito ? "Ver jogos" : "Jogar"}</span>
+    </button>
   );
 }

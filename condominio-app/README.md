@@ -444,8 +444,18 @@ reais de quem mora em condomínio, e cada resposta ensina algo prático:
 | 🕊️ Mediador de Conflitos | Escolher como agir em 7 conflitos clássicos, com um medidor de "harmonia do prédio" |
 | 🧩 Memória das Soluções | Jogo da memória que liga cada problema à solução no app |
 
+Há também cinco **passatempos**, para distrair e fazer o morador voltar todo dia:
+
+| Passatempo | Mecânica |
+|---|---|
+| 🔤 Palavra do Dia | Uma palavra de 5 letras por dia, a mesma para todo o prédio, com 6 tentativas. Tem sequência de dias 🔥 e um atalho na tela inicial |
+| 🔎 Caça-Palavras do Condomínio | Grade 10×10 nova a cada partida, com 8 palavras do condomínio |
+| 💡 Apaga-Luz | Reflexo: apagar luzes esquecidas sem incomodar quem está em casa, antes que "a conta" estoure |
+| 🚰 Encanador do Prédio | Girar canos para levar a água da caixa d'água ao apartamento, em 3 níveis gerados na hora |
+| 📦 Portaria Express | Arcade: pegar encomendas com o carrinho e desviar do entulho |
+
 O ranking do condomínio soma o melhor resultado de cada morador em cada jogo, no
-mês ou desde sempre. Há também 6 selos para conquistar. No fim de cada jogo, um
+mês ou desde sempre. Há também 10 selos para conquistar. No fim de cada jogo, um
 botão posta um desafio no chat geral.
 
 As pontuações ficam na tabela `jogo_partidas` (`supabase/migracoes/2026-12-jogos.sql`):

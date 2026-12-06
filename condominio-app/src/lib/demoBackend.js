@@ -218,6 +218,10 @@ function semear() {
         { id: uid(), condominio_id: C, user_id: U.sindico, jogo: "conflitos", pontos: 200, acertos: 6, total: 7, criado_em: emDias(-3, 19) },
         { id: uid(), condominio_id: C, user_id: U.porteiro, jogo: "desperdicio", pontos: 175, acertos: 12, total: 14, criado_em: emDias(-1, 14) },
         { id: uid(), condominio_id: C, user_id: U.zelador, jogo: "memoria", pontos: 152, acertos: 8, total: 12, criado_em: emDias(0, 9) },
+        { id: uid(), condominio_id: C, user_id: U.moradora2, jogo: "palavra", pontos: 160, acertos: 1, total: 3, criado_em: emDias(-1, 8) },
+        { id: uid(), condominio_id: C, user_id: U.moradora2, jogo: "palavra", pontos: 120, acertos: 1, total: 4, criado_em: emDias(-2, 8) },
+        { id: uid(), condominio_id: C, user_id: U.sindico, jogo: "portaria", pontos: 185, acertos: 21, total: 21, criado_em: emDias(-1, 22) },
+        { id: uid(), condominio_id: C, user_id: U.porteiro, jogo: "apagaluz", pontos: 140, acertos: 30, total: 32, criado_em: emDias(-2, 3) },
       ],
       comunicados: [
         { id: uid(), condominio_id: C, autor_id: U.sindico, titulo: "Assembleia Geral Ordinária", corpo: "Convocamos todos os condôminos para a AGO no dia 15, às 19h30, no salão de festas. Pauta: prestação de contas, previsão orçamentária e eleição do conselho.", fixado: true, criado_em: emDias(-2, 10) },

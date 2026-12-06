@@ -4,20 +4,29 @@ import { backend } from "../lib/backend.js";
 import { useApp } from "../lib/contexto.js";
 import { useLista } from "../lib/hooks.js";
 import { Avatar, Botao, Cabecalho, Carregando, useAcao } from "../components/ui.jsx";
-import { JOGOS, SELOS, jogoPorId, montarRanking } from "./jogos/comum.js";
+import { JOGOS, PASSATEMPOS, SELOS, jogoPorId, jogouHoje, montarRanking, sequenciaPalavra } from "./jogos/comum.js";
 import Quiz from "./jogos/Quiz.jsx";
 import Lixo from "./jogos/Lixo.jsx";
 import Desperdicio from "./jogos/Desperdicio.jsx";
 import Conflitos from "./jogos/Conflitos.jsx";
 import Memoria from "./jogos/Memoria.jsx";
+import Palavra from "./jogos/Palavra.jsx";
+import CacaPalavras from "./jogos/CacaPalavras.jsx";
+import ApagaLuz from "./jogos/ApagaLuz.jsx";
+import Encanador from "./jogos/Encanador.jsx";
+import Portaria from "./jogos/Portaria.jsx";
 
-const COMPONENTES = { quiz: Quiz, lixo: Lixo, desperdicio: Desperdicio, conflitos: Conflitos, memoria: Memoria };
+const COMPONENTES = { quiz: Quiz, lixo: Lixo, desperdicio: Desperdicio, conflitos: Conflitos, memoria: Memoria, palavra: Palavra, cacapalavras: CacaPalavras, apagaluz: ApagaLuz, encanador: Encanador, portaria: Portaria };
 const inicioDoMes = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString(); };
 
 export default function Jogos() {
   const { condo, usuario, nome, membroDe } = useApp();
   const [partidas, carregando, recarregar] = useLista("jogo_partidas", { where: [["condominio_id", "eq", condo.id]], order: ["criado_em", "desc"], limit: 3000 });
-  const [jogando, setJogando] = useState(null); // id do jogo
+  // #/jogos?jogo=palavra abre o jogo direto (atalho da tela inicial)
+  const [jogando, setJogando] = useState(() => {
+    const id = new URLSearchParams(window.location.hash.split("?")[1] || "").get("jogo");
+    return COMPONENTES[id] ? id : null;
+  });
   const [rodada, setRodada] = useState(0);      // muda para reiniciar o jogo
   const [resultado, setResultado] = useState(null);
   const [periodo, setPeriodo] = useState("mes");
@@ -58,8 +67,8 @@ export default function Jogos() {
         </div>
         {resultado ? (
           <Resultado r={resultado} jogo={j} ranking={ranking} usuario={usuario} condo={condo} aoJogar={() => jogar(jogando)} aoSair={sair} />
-        ) : (
-          <Componente key={rodada} aoTerminar={terminar} />
+        ) : carregando ? <Carregando /> : (
+          <Componente key={rodada} aoTerminar={terminar} minhas={minhas} />
         )}
       </div>
     );
@@ -71,6 +80,28 @@ export default function Jogos() {
       <Cabecalho titulo="Jogos do condomínio" sub="Jogos rápidos para aprender, se divertir e resolver o dia a dia do prédio, e ainda disputar com os vizinhos" />
       <div className="jg-hub">
         <div className="jg-lista">
+          <h2 className="jg-secao">🎲 Passatempos <small>para relaxar e voltar todo dia</small></h2>
+          <div className="jg-passatempos">
+            {PASSATEMPOS.map((j) => {
+              const rec = recorde(j.id);
+              const feito = j.diario && jogouHoje(minhas, j.id);
+              const seq = j.diario ? sequenciaPalavra(minhas) : 0;
+              return (
+                <button key={j.id} className={`jg-mini ${j.diario ? "diario" : ""}`} style={{ "--jg-cor": j.cor }} onClick={() => jogar(j.id)}>
+                  {j.diario && <span className="jg-fita">{feito ? "✅ Feito hoje" : "🆕 Novo hoje"}</span>}
+                  <span className="jg-mini-emoji">{j.emoji}</span>
+                  <strong>{j.nome}</strong>
+                  <small>{j.resumo}</small>
+                  <span className="jg-card-info">
+                    <span>⏱️ {j.duracao}</span>
+                    {seq > 0 && <span className="jg-recorde">🔥 {seq} dia(s) seguidos</span>}
+                    {!j.diario && rec > 0 && <span className="jg-recorde">🏆 {rec}</span>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <h2 className="jg-secao">🎓 Aprender jogando <small>soluções para o dia a dia do condomínio</small></h2>
           {JOGOS.map((j) => {
             const rec = recorde(j.id);
             return (
