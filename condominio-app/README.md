@@ -1,0 +1,231 @@
+# Condomínio Fácil
+
+App (web + celular, instalável como PWA) para a vida em condomínio, feito
+a partir do checklist de funções do **síndico**, dos **moradores** e da
+**administradora**.
+
+| Módulo | O que faz |
+|---|---|
+| **Login e cadastro** | Conta com e-mail e senha (Supabase Auth, senhas com hash bcrypt), recuperação de senha por e-mail, senha mínima de 8 caracteres com letras e números. Morador entra com **código de convite** e fica pendente até o síndico aprovar. |
+| **Papéis** | Síndico, subsíndico, administradora, conselheiro, morador, inquilino, portaria, funcionário e prestador. Cada um vê só o que o papel permite — **regra aplicada no banco de dados** (Row Level Security), não só na tela. |
+| **Início** | Próximos 7 dias, comunicados, suas reservas; para a gestão: cadastros, reservas e ocorrências pendentes. |
+| **Comunicados** | Gestão publica, fixa no topo e (opcional) dispara para o WhatsApp. |
+| **Agenda das áreas comuns** | Reserva de salão, churrasqueira, piscina, quadra… com antecedência mínima, duração máxima, aprovação opcional e bloqueio de conflito. **Agenda de serviços** (limpeza, manutenção, dedetização, inspeções) com repetição e **modelos do checklist de manutenção obrigatória** (caixa d'água semestral, elevadores mensal, extintores anual, SPDA…). Serviço pode bloquear reservas do espaço. |
+| **Chat interno** | Canal geral do condomínio, conversas diretas (morador ↔ síndico/portaria/vizinho) e grupos (conselho, bloco A…). Tempo real. **Integração com WhatsApp**: a mensagem chega no WhatsApp cadastrado e a resposta dada no WhatsApp volta para o chat do app. |
+| **Câmeras** | Mosaico 1×/2×/3×, tela cheia, HLS ao vivo, MJPEG, snapshot ou iframe do DVR. Portaria/gestão veem todas; moradores só as liberadas. |
+| **Prestadores** | Moradores indicam e avaliam profissionais (estrelas + comentário, selo "vizinho"). **Prestadores se cadastram**, publicam fotos dos trabalhos e **horários livres**; moradores pedem um horário e o prestador confirma ou recusa. |
+| **Ocorrências** | Morador registra problema com foto; gestão responde e muda o andamento. |
+| **Gestão** | Aprovar/bloquear cadastros, mudar papéis, cadastrar espaços, código de convite com mensagem pronta para WhatsApp, histórico de envios WhatsApp. |
+
+---
+
+## 1. Testar agora (modo demonstração)
+
+Sem configurar nada, o app abre em **modo demonstração**, com um
+condomínio de exemplo e dados salvos só no navegador.
+
+```bash
+cd condominio-app
+npm install
+npm run dev
+```
+
+Na tela de login há botões para entrar como **Síndica**, **Morador**,
+**Portaria**, **Prestador** ou **Sem condomínio** (senha de todas:
+`demo1234`). Os envios de WhatsApp são simulados e aparecem em
+Gestão → Envios WhatsApp.
+
+> O modo demonstração **não tem segurança** e não deve receber dados
+> reais. Ele some sozinho quando o Supabase é configurado.
+
+---
+
+## 2. Banco de dados e login (Supabase)
+
+1. Crie um projeto em https://supabase.com.
+2. **SQL Editor → New query** → cole todo o `supabase/schema.sql` → **Run**.
+   Isso cria tabelas, regras de acesso (RLS), gatilhos, funções, o
+   tempo real do chat e o bucket de fotos.
+3. **Authentication → Providers → Email**: deixe **Confirm email** ligado.
+4. **Authentication → Policies / Password**: senha mínima **8**, exigir
+   letras e números e, se o plano permitir, **Leaked password protection**.
+5. **Authentication → URL Configuration**: em *Site URL* coloque o
+   endereço do app (ex.: `https://condominio.vercel.app`), para os links
+   de confirmação e de "esqueci minha senha" voltarem para o app.
+6. **Authentication → Emails**: traduza os modelos de e-mail para
+   português e, em produção, configure um SMTP próprio (o envio padrão do
+   Supabase tem limite baixo por hora).
+7. **Project Settings → API**: copie a *Project URL* e a *anon public key*.
+
+```bash
+cp .env.example .env
+# preencha VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY
+npm run dev
+```
+
+O primeiro usuário cria a conta e escolhe **Cadastrar meu condomínio**:
+vira síndico e recebe o código de convite para os moradores.
+
+### Por que é seguro mesmo com a chave "anon" no navegador
+
+A chave anônima só permite o que as políticas do `schema.sql` deixam. Os
+testes feitos neste projeto confirmam, por exemplo, que:
+
+- um morador **não** vê o WhatsApp/e-mail de outros moradores (só a gestão vê);
+- quem não é do condomínio não lê nada dele (mensagens, câmeras, membros);
+- morador pendente não vê nada até ser aprovado;
+- ninguém altera o próprio papel (não dá para se autopromover a síndico);
+- morador só pode **cancelar** a própria reserva, não aprová-la;
+- só a gestão responde ocorrências e publica comunicados;
+- câmeras não liberadas não chegam ao celular do morador;
+- reservas em conflito são recusadas pelo próprio banco.
+
+---
+
+## 3. Publicar (Vercel)
+
+1. Na Vercel: **Add New → Project** → importe este repositório.
+2. Em **Root Directory** escolha **`condominio-app`** (o app da confecção
+   continua na raiz, separado).
+3. Em **Environment Variables**: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
+4. **Deploy**. No celular, abra o endereço e use "Adicionar à tela inicial".
+
+---
+
+## 4. WhatsApp (API oficial da Meta — WhatsApp Cloud API)
+
+Como funciona:
+
+```
+App (chat/comunicado) ──► Edge Function whatsapp-notify ──► WhatsApp do morador
+WhatsApp do morador (responde) ──► Meta ──► Edge Function whatsapp-webhook ──► chat do app
+```
+
+- Só recebe quem **cadastrou o número e marcou a autorização** (LGPD e
+  regra da Meta). A pessoa pode desligar em *Meu perfil*.
+- Conversa **direta**: o aviso vai para o outro participante.
+  **Geral/grupos**: só a gestão pode disparar (evita spam no prédio todo).
+- Resposta no WhatsApp entra na mesma conversa; se era um aviso de grupo
+  ou comunicado, entra no privado com quem enviou o aviso.
+- Confirmações de **entregue/lido** aparecem em Gestão → Envios WhatsApp.
+- O token da Meta fica só no servidor (secrets do Supabase), nunca no navegador.
+
+### 4.1 Criar o número na Meta
+
+1. Crie uma conta em https://business.facebook.com e verifique a empresa.
+2. Em https://developers.facebook.com → **Criar app** → tipo *Empresa* →
+   adicione o produto **WhatsApp**.
+3. Em **WhatsApp → Configuração da API**, adicione o número de telefone do
+   condomínio/administradora (precisa ser um número que **não** esteja em uso
+   no WhatsApp comum). Anote o **Phone number ID**.
+4. Gere um **token permanente**: Configurações do negócio → Usuários do
+   sistema → criar usuário *Admin* → gerar token com as permissões
+   `whatsapp_business_messaging` e `whatsapp_business_management`.
+5. Em **WhatsApp → Modelos de mensagem**, crie o modelo
+   **`aviso_condominio`**, categoria *Utilidade*, idioma **Português (BR)**:
+
+   ```
+   {{1}} — nova mensagem de {{2}}:
+   {{3}}
+   Responda aqui ou abra o app do condomínio.
+   ```
+
+   Aguarde a aprovação (normalmente minutos). Sem modelo aprovado a Meta
+   só permite mensagens dentro de 24 h da última mensagem do morador.
+
+### 4.2 Publicar as funções no Supabase
+
+```bash
+npm i -g supabase
+supabase login
+supabase link --project-ref SEU_PROJECT_REF
+
+supabase secrets set \
+  WHATSAPP_TOKEN=token_permanente \
+  WHATSAPP_PHONE_NUMBER_ID=123456789 \
+  WHATSAPP_APP_SECRET=chave_secreta_do_app_meta \
+  WHATSAPP_VERIFY_TOKEN=uma_frase_qualquer_que_voce_inventa \
+  WHATSAPP_TEMPLATE=aviso_condominio \
+  WHATSAPP_TEMPLATE_LANG=pt_BR
+
+supabase functions deploy whatsapp-notify
+supabase functions deploy whatsapp-webhook --no-verify-jwt
+```
+
+(`WHATSAPP_APP_SECRET` fica no painel do app da Meta → Configurações → Básico.)
+
+### 4.3 Ligar o webhook (respostas e confirmações de leitura)
+
+No app da Meta → **WhatsApp → Configuração → Webhook**:
+
+- **URL de retorno**: `https://SEU_PROJECT_REF.supabase.co/functions/v1/whatsapp-webhook`
+- **Token de verificação**: o mesmo `WHATSAPP_VERIFY_TOKEN`
+- Assine o campo **messages**.
+
+Pronto: mensagens com "avisar no WhatsApp" marcado chegam no celular, e a
+resposta da pessoa aparece no chat com o ícone de celular.
+
+**Custos**: a Meta cobra por conversa iniciada pela empresa (modelos de
+utilidade custam alguns centavos de real cada). Confira a tabela atual de
+preços da Meta para o Brasil.
+
+---
+
+## 5. Câmeras
+
+Navegadores não abrem RTSP (o formato da maioria dos DVRs e câmeras IP).
+Opções, da mais simples para a mais completa:
+
+1. **Nuvem do fabricante** (Intelbras, Hikvision, etc.): se ela gerar um
+   link de compartilhamento ou uma página, cadastre como **iframe**.
+2. **Snapshot**: muitas câmeras têm uma URL de foto JPG; cadastre como
+   **Foto atualizada** (atualiza a cada 5 s).
+3. **Gateway RTSP → HLS** (recomendado para vídeo ao vivo): instale o
+   [MediaMTX](https://github.com/bluenviron/mediamtx) ou o
+   [go2rtc](https://github.com/AlexxIT/go2rtc) num mini-PC/Raspberry na rede
+   do condomínio, aponte para os RTSP das câmeras e publique com **HTTPS**
+   (ex.: via Cloudflare Tunnel). Cadastre a URL `.../index.m3u8` como **HLS**.
+
+Boas práticas (LGPD): libere aos moradores só câmeras de áreas comuns
+(portaria, playground, garagem), nunca portas de unidades; proteja o
+gateway com autenticação ou tokens; informe no regimento que há
+monitoramento.
+
+---
+
+## 6. Estrutura
+
+```
+condominio-app/
+├── supabase/
+│   ├── schema.sql                     ← banco, regras de acesso, gatilhos
+│   └── functions/
+│       ├── whatsapp-notify/index.ts   ← envia avisos ao WhatsApp
+│       └── whatsapp-webhook/index.ts  ← recebe respostas e status de leitura
+├── src/
+│   ├── App.jsx                        ← login, menu, navegação por papel
+│   ├── lib/
+│   │   ├── backend.js                 ← escolhe Supabase ou demonstração
+│   │   ├── supabaseBackend.js
+│   │   ├── demoBackend.js             ← dados de exemplo no navegador
+│   │   ├── hooks.js, util.js, contexto.js
+│   ├── components/ui.jsx
+│   └── pages/                         ← Inicio, Agenda, Chat, Cameras, Prestadores,
+│                                         PainelPrestador, Ocorrencias, Gestao, Perfil…
+└── public/                            ← ícone, manifest e service worker (PWA)
+```
+
+---
+
+## 7. Próximos passos sugeridos
+
+Do checklist, ainda não implementado nesta primeira versão:
+
+- **Financeiro**: boletos/PIX, inadimplência, prestação de contas mensal.
+- **Documentos**: atas, convenção, regimento, AVCB, apólice de seguro, com
+  alerta de vencimento.
+- **Portaria**: visitantes pré-autorizados (QR Code), encomendas, livro de ocorrências.
+- **Assembleia virtual**: convocação, pauta, votação on-line e ata.
+- **Notificações push** no celular (além do WhatsApp).
+- Exclusão de conta pelo próprio usuário (LGPD) e exportação dos dados pessoais.
+- App nas lojas (Android/iOS) empacotando este PWA com Capacitor.
