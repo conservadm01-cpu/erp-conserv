@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle, ArrowLeft, Briefcase, Building2, CalendarDays, ClipboardList, ExternalLink, FileText, KeyRound, LayoutGrid,
-  LogOut, Megaphone, Menu, Plus, Send, Settings, Trash2, Users,
+  LogOut, Megaphone, Menu, PlayCircle, Plus, Send, Settings, Trash2, Users,
 } from "lucide-react";
 import { backend } from "../../lib/backend.js";
 import { AppCtx } from "../../lib/contexto.js";
 import { dataISO, fmtDataCurta, fmtDataHora, fmtHora, fmtRelativo, STATUS_ASSINATURA, TIPOS_SERVICO } from "../../lib/util.js";
 import { CATEGORIAS_DOCUMENTO } from "../../lib/rotinas.js";
 import { EditarDocumento, situacaoValidade } from "../Documentos.jsx";
+import Tutoriais from "../Tutoriais.jsx";
 import { Avatar, Botao, BotaoCopiar, Cabecalho, Campo, Carregando, Modal, Selo, Vazio, confirmar, useAcao } from "../../components/ui.jsx";
 
 export const PAPEIS_ADM = { dono: "Dono(a)", gerente: "Gerente de carteira", assistente: "Assistente" };
@@ -45,8 +46,9 @@ export default function PortalAdministradora({ usuario, perfil, vinculosAdm, adm
     ["documentos", "Documentos e vencimentos", FileText, (painel || []).reduce((s, c) => s + c.docs_vencidos, 0)],
     ["equipe", "Equipe", Users],
     ["dados", "Dados e código", Settings],
+    ["tutoriais", "Tutoriais em vídeo", PlayCircle],
   ];
-  const paginas = { carteira: Carteira, agenda: AgendaConsolidada, comunicados: ComunicadoMassa, documentos: DocumentosCarteira, equipe: EquipeAdm, dados: DadosAdm };
+  const paginas = { carteira: Carteira, agenda: AgendaConsolidada, comunicados: ComunicadoMassa, documentos: DocumentosCarteira, equipe: EquipeAdm, dados: DadosAdm, tutoriais: TutoriaisAdm };
   const Pagina = paginas[rota] || Carteira;
 
   return (
@@ -90,6 +92,7 @@ export default function PortalAdministradora({ usuario, perfil, vinculosAdm, adm
 }
 
 const usePortal = () => React.useContext(AppCtx);
+const TutoriaisAdm = () => <Tutoriais papeis={["administradora", "gestao"]} />;
 
 // ---------------------------------------------------------------------
 // Carteira: todos os condomínios e o que precisa de atenção

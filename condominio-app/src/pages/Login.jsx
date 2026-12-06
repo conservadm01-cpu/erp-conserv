@@ -155,6 +155,7 @@ export default function Login() {
         </div>
 
         <a className="link-planos" href="#/planos">Conheça os planos e preços →</a>
+        <a className="link-planos link-tutoriais" href="#/tutoriais">▶ Tutoriais em vídeo: veja como usar</a>
 
         {demo && modo === "entrar" && (
           <div className="demo-contas">

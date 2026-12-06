@@ -505,3 +505,39 @@ fieldset.sem-borda { border: 0; padding: 0; margin: 0; }
   .tarefa .acoes-celula { grid-column: 2; justify-content: flex-start; }
 }
 .segmentado.pequeno button { white-space: nowrap; }
+
+/* ---------- Tutoriais em vídeo ---------- */
+.tut-grupo { margin-top: 22px; }
+.tut-grupo h2 { font-size: 1rem; margin: 0 0 10px; color: var(--suave); text-transform: uppercase; letter-spacing: .05em; }
+.tut-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.tut-card { text-align: left; background: #fff; border: 1px solid #e3e8e6; border-radius: 14px; padding: 0 0 14px; overflow: hidden; display: flex; flex-direction: column; gap: 6px; cursor: pointer; transition: box-shadow .15s, transform .15s; font: inherit; color: inherit; }
+.tut-card:hover { box-shadow: var(--sombra); transform: translateY(-2px); }
+.tut-card strong, .tut-card small, .tut-tag { margin: 0 14px; }
+.tut-card strong { font-size: .95rem; line-height: 1.3; }
+.tut-card small { color: var(--suave); line-height: 1.4; }
+.tut-capa { position: relative; display: block; aspect-ratio: 16 / 9; background: #0f3d36; margin-bottom: 6px; overflow: hidden; }
+.tut-capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tut-capa.celular img { object-fit: contain; }
+.tut-play { position: absolute; inset: 0; margin: auto; color: #fff; filter: drop-shadow(0 2px 6px rgba(0,0,0,.45)); }
+.tut-duracao { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.72); color: #fff; font-size: .75rem; padding: 3px 7px; border-radius: 6px; display: inline-flex; gap: 4px; align-items: center; }
+.tut-tag { display: inline-flex; gap: 4px; align-items: center; font-size: .75rem; color: var(--verde); font-weight: 600; }
+.tut-player { display: grid; grid-template-columns: 1fr 230px; gap: 16px; align-items: start; }
+.tut-player video { width: 100%; border-radius: 10px; background: #000; max-height: 72vh; }
+.tut-player.celular { grid-template-columns: minmax(0, 340px) 1fr; justify-content: center; }
+.tut-capitulos { display: flex; flex-direction: column; gap: 4px; }
+.tut-capitulos strong { font-size: .85rem; margin-bottom: 4px; }
+.tut-capitulos button { text-align: left; border: 0; background: none; padding: 7px 9px; border-radius: 8px; font: inherit; font-size: .88rem; cursor: pointer; color: inherit; }
+.tut-capitulos button span { color: var(--suave); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.tut-capitulos button:hover { background: #eef2f1; }
+.tut-capitulos button.ativo { background: #e2f1ec; color: var(--verde); font-weight: 600; }
+.tut-dica { font-size: .78rem; color: var(--suave); margin-top: 8px; }
+.tut-publico { min-height: 100vh; background: #f6f8f7; }
+.tut-publico header { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: #fff; border-bottom: 1px solid #e3e8e6; }
+.tut-publico header strong { display: inline-flex; gap: 8px; align-items: center; color: var(--verde); }
+.tut-publico header a { color: var(--verde-2); font-weight: 600; text-decoration: none; }
+.tut-publico .pagina { max-width: 1180px; margin: 0 auto; padding: 24px; }
+.link-tutoriais { margin-top: 8px; }
+@media (max-width: 760px) {
+  .tut-player, .tut-player.celular { grid-template-columns: 1fr; }
+  .tut-player.celular video { max-height: 64vh; width: auto; max-width: 100%; margin: 0 auto; display: block; }
+}

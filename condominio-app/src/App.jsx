@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Home, Megaphone, CalendarDays, MessageCircle, Video, Wrench, AlertTriangle, Settings, User,
-  Menu, LogOut, Building2, Briefcase, FlaskConical, Shield, Lock, Hourglass, ClipboardList, FileText, BriefcaseBusiness,
+  Menu, LogOut, Building2, Briefcase, FlaskConical, Shield, Lock, Hourglass, ClipboardList, FileText, BriefcaseBusiness, PlayCircle,
 } from "lucide-react";
 import { backend } from "./lib/backend.js";
 import { armazenamento } from "./lib/armazenamento.js";
@@ -24,6 +24,7 @@ import PaginaPlanos from "./pages/Planos.jsx";
 import AdminLayout from "./pages/admin/AdminLayout.jsx";
 import EquipeTarefas from "./pages/EquipeTarefas.jsx";
 import Documentos from "./pages/Documentos.jsx";
+import Tutoriais from "./pages/Tutoriais.jsx";
 import PortalAdministradora from "./pages/adm/PortalAdministradora.jsx";
 
 // Navegação simples por hash (#/agenda), para o botão "voltar" funcionar.
@@ -73,7 +74,21 @@ function Publico() {
     window.addEventListener("hashchange", f);
     return () => window.removeEventListener("hashchange", f);
   }, []);
+  if (hash.startsWith("#/tutoriais")) return <TutoriaisPublicos />;
   return hash.startsWith("#/planos") ? <PaginaPlanos /> : <Login />;
+}
+
+// Tutoriais abertos a qualquer pessoa (link na tela de entrada).
+function TutoriaisPublicos() {
+  return (
+    <div className="tut-publico">
+      <header>
+        <strong><Building2 size={20} /> Condomínio Fácil</strong>
+        <a href="#/">← Entrar no aplicativo</a>
+      </header>
+      <Tutoriais publica />
+    </div>
+  );
 }
 
 function FaixaDemo() {
@@ -215,8 +230,9 @@ function Condominio({ usuario, perfil, privados, vinculo, condo, condominios, at
       plano: plano || {},
       temWhatsapp: plano?.limite_whatsapp_mes !== 0,
       recarregarPlano: carregarPlano,
+      papelAdmin, temPortal,
     }),
-    [usuario, perfil, privados, vinculo, condo, membros, pessoas, ehGestor, ehEquipe, ir, carregarMembros, carregarConta, plano, carregarPlano]
+    [usuario, perfil, privados, vinculo, condo, membros, pessoas, ehGestor, ehEquipe, ir, carregarMembros, carregarConta, plano, carregarPlano, papelAdmin, temPortal]
   );
 
   const itens = [
@@ -231,10 +247,11 @@ function Condominio({ usuario, perfil, privados, vinculo, condo, condominios, at
     ["documentos", "Documentos", FileText],
     ...(ehGestor ? [["gestao", "Gestão", Settings, membros.filter((m) => m.status === "pendente").length]] : []),
     ["perfil", "Meu perfil", User],
+    ["tutoriais", "Tutoriais em vídeo", PlayCircle],
     ...(temPortal ? [["adm", "Portal da administradora", BriefcaseBusiness]] : []),
     ...(papelAdmin ? [["admin", "Administração do app", Shield]] : []),
   ];
-  const paginas = { inicio: Inicio, comunicados: Comunicados, agenda: Agenda, chat: Chat, cameras: Cameras, prestadores: Prestadores, ocorrencias: Ocorrencias, gestao: ehGestor ? Gestao : Inicio, perfil: Perfil, tarefas: ehEquipe ? EquipeTarefas : Inicio, documentos: Documentos };
+  const paginas = { inicio: Inicio, comunicados: Comunicados, agenda: Agenda, chat: Chat, cameras: Cameras, prestadores: Prestadores, ocorrencias: Ocorrencias, gestao: ehGestor ? Gestao : Inicio, perfil: Perfil, tarefas: ehEquipe ? EquipeTarefas : Inicio, documentos: Documentos, tutoriais: TutoriaisDoCondominio };
   const Pagina = paginas[rota] || Inicio;
   const navegar = (r) => {
     ir(r);
@@ -350,6 +367,13 @@ function ResumoChat() {
   return null;
 }
 
+// Os vídeos do papel da pessoa aparecem em "Para você".
+function TutoriaisDoCondominio() {
+  const { ehGestor, ehEquipe, papelAdmin, temPortal } = React.useContext(AppCtx);
+  const papeis = ["todos", ...(ehGestor ? ["gestao"] : []), ...(ehEquipe && !ehGestor ? ["equipe"] : []), ...(temPortal ? ["administradora"] : []), ...(papelAdmin ? ["dono"] : [])];
+  return <Tutoriais papeis={papeis} />;
+}
+
 function LayoutPrestador() {
   const [rota, ir] = useRota("painel");
   const { perfil } = React.useContext(AppCtx);
@@ -360,11 +384,12 @@ function LayoutPrestador() {
         <div className="topo-acoes">
           <Botao variante={rota === "painel" ? "primario" : "fantasma"} onClick={() => ir("painel")}>Meu negócio</Botao>
           <Botao variante={rota === "perfil" ? "primario" : "fantasma"} onClick={() => ir("perfil")}>Conta</Botao>
+          <Botao variante={rota === "tutoriais" ? "primario" : "fantasma"} icone={PlayCircle} onClick={() => ir("tutoriais")}>Tutoriais</Botao>
           <Avatar nome={perfil.nome} tamanho={32} />
           <button className="icone-btn" aria-label="Sair" onClick={() => backend.auth.sair()}><LogOut size={18} /></button>
         </div>
       </header>
-      <main className="conteudo conteudo-largo">{rota === "perfil" ? <Perfil /> : <PainelPrestador />}</main>
+      <main className="conteudo conteudo-largo">{rota === "perfil" ? <Perfil /> : rota === "tutoriais" ? <Tutoriais papeis={["prestador"]} /> : <PainelPrestador />}</main>
     </div>
   );
 }

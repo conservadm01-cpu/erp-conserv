@@ -1,0 +1,31 @@
+[
+  {
+    "id": "reservas",
+    "titulo": "Reservar o salão, a churrasqueira e outras áreas comuns",
+    "descricao": "Como ver o calendário, fazer uma reserva e acompanhar a aprovação do síndico.",
+    "grupo": "Moradores",
+    "papeis": [
+      "todos"
+    ],
+    "tela": "desktop",
+    "duracao": 69,
+    "capitulos": [
+      {
+        "t": 7,
+        "titulo": "Calendário"
+      },
+      {
+        "t": 13,
+        "titulo": "Nova reserva"
+      },
+      {
+        "t": 36,
+        "titulo": "Sem conflito"
+      },
+      {
+        "t": 46,
+        "titulo": "Minhas reservas"
+      }
+    ]
+  }
+]
