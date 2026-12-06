@@ -437,3 +437,4 @@ code { background: #eef2f1; padding: 1px 5px; border-radius: 4px; }
 .kanban-cartao:hover { border-color: var(--verde-2); }
 .kanban-cartao small { color: var(--suave); font-size: .78rem; display: flex; gap: 4px; align-items: center; }
 .kanban-cartao small.atrasado { color: var(--perigo); font-weight: 700; }
+.confirmar-texto { font-size: 16px; line-height: 1.5; margin: 4px 0 8px; }

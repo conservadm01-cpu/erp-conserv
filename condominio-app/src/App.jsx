@@ -4,9 +4,10 @@ import {
   Menu, LogOut, Building2, Briefcase, FlaskConical, Shield, Lock, Hourglass,
 } from "lucide-react";
 import { backend } from "./lib/backend.js";
+import { armazenamento } from "./lib/armazenamento.js";
 import { AppCtx } from "./lib/contexto.js";
 import { diasAte, EQUIPE, fmtData, GESTORES, linkWhatsapp, PAPEIS, WHATSAPP_VENDAS } from "./lib/util.js";
-import { Avatar, Botao, Carregando } from "./components/ui.jsx";
+import { Avatar, Botao, Carregando, confirmar } from "./components/ui.jsx";
 import Login, { NovaSenha } from "./pages/Login.jsx";
 import Onboarding from "./pages/Onboarding.jsx";
 import Inicio from "./pages/Inicio.jsx";
@@ -76,7 +77,7 @@ function FaixaDemo() {
   return (
     <div className="faixa-demo">
       <FlaskConical size={14} /> Modo demonstração — os dados ficam só neste navegador.
-      <button onClick={() => confirm("Apagar tudo e restaurar os dados de exemplo?") && backend.reiniciarDemo()}>
+      <button onClick={() => confirmar("Apagar tudo e restaurar os dados de exemplo?").then((ok) => ok && (backend.reiniciarDemo()))}>
         Restaurar exemplo
       </button>
     </div>
@@ -88,7 +89,7 @@ function AreaLogada({ usuario }) {
   const [privados, setPrivados] = useState(null);
   const [vinculos, setVinculos] = useState(null);
   const [condominios, setCondominios] = useState([]);
-  const [condoId, setCondoId] = useState(() => localStorage.getItem("condo-atual"));
+  const [condoId, setCondoId] = useState(() => armazenamento.getItem("condo-atual"));
   const [papelAdmin, setPapelAdmin] = useState(null);
   const [hash, setHash] = useState(window.location.hash);
   useEffect(() => {
@@ -139,7 +140,7 @@ function AreaLogada({ usuario }) {
   }
   const condo = condominios.find((c) => c.id === vinculo.condominio_id);
   const trocarCondo = (id) => {
-    localStorage.setItem("condo-atual", id);
+    armazenamento.setItem("condo-atual", id);
     setCondoId(id);
   };
 

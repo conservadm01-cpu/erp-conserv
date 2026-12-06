@@ -4,7 +4,7 @@ import { backend } from "../lib/backend.js";
 import { useApp } from "../lib/contexto.js";
 import { useLista } from "../lib/hooks.js";
 import { fmtDataCurta, fmtHora, fmtRelativo, mesmoDia, PAPEIS } from "../lib/util.js";
-import { Avatar, Botao, Campo, Modal, Vazio, useAcao, useAviso } from "../components/ui.jsx";
+import { Avatar, Botao, Campo, Modal, Vazio, useAcao, useAviso, confirmar } from "../components/ui.jsx";
 
 export default function Chat() {
   const { condo, usuario, nome, ehGestor } = useApp();
@@ -121,7 +121,7 @@ function Conversa({ conversa, participantes, aoVoltar, aoMudar }) {
           </small>
         </div>
         {conversa.tipo === "grupo" && ehGestor && (
-          <button className="icone-btn perigo" title="Apagar grupo" onClick={() => confirm("Apagar este grupo e suas mensagens?") && rodar(async () => { await backend.remover("conversas", conversa.id); aoMudar(); aoVoltar(); }, "Grupo apagado.")}><Trash2 size={18} /></button>
+          <button className="icone-btn perigo" title="Apagar grupo" onClick={() => confirmar("Apagar este grupo e suas mensagens?").then((ok) => ok && (rodar(async () => { await backend.remover("conversas", conversa.id); aoMudar(); aoVoltar(); }, "Grupo apagado.")))}><Trash2 size={18} /></button>
         )}
       </div>
       <div className="mensagens">
@@ -140,7 +140,7 @@ function Conversa({ conversa, participantes, aoVoltar, aoMudar }) {
                   {m.origem === "whatsapp" && <span title="Enviada pelo WhatsApp"><Smartphone size={11} /></span>}
                   {m.notificar_whatsapp && minha && <span title="Avisado no WhatsApp">✓WA</span>}
                   {fmtHora(m.criado_em)}
-                  {(minha || ehGestor) && <button className="apagar" title="Apagar" onClick={() => confirm("Apagar mensagem?") && rodar(() => backend.remover("mensagens", m.id).then(recarregar))}>×</button>}
+                  {(minha || ehGestor) && <button className="apagar" title="Apagar" onClick={() => confirmar("Apagar mensagem?").then((ok) => ok && (rodar(() => backend.remover("mensagens", m.id).then(recarregar))))}>×</button>}
                 </span>
               </div>
             </React.Fragment>

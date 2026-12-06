@@ -4,7 +4,7 @@ import { backend } from "../lib/backend.js";
 import { useApp } from "../lib/contexto.js";
 import { useLista } from "../lib/hooks.js";
 import { dataISO, fmtData, fmtDataCurta, fmtHora, fmtWhatsapp, juntarDataHora, linkWhatsapp } from "../lib/util.js";
-import { Abas, Avatar, Botao, Cabecalho, Campo, Carregando, Modal, Selo, Vazio, useAcao, useAviso } from "../components/ui.jsx";
+import { Abas, Avatar, Botao, Cabecalho, Campo, Carregando, Modal, Selo, Vazio, useAcao, useAviso, confirmar } from "../components/ui.jsx";
 import { Estrelas, FormPrestador } from "./Prestadores.jsx";
 
 // Área do prestador: perfil público, portfólio, agenda e pedidos dos moradores.
@@ -172,7 +172,7 @@ function Trabalhos({ p, trabalhos, aoMudar }) {
               {t.foto_url ? <img src={t.foto_url} alt={t.titulo} /> : <div className="sem-foto"><Briefcase /></div>}
               <figcaption>
                 <strong>{t.titulo}</strong>{t.descricao && <small>{t.descricao}</small>}
-                <button className="icone-btn perigo" title="Apagar" onClick={() => confirm("Apagar este trabalho?") && rodar(() => backend.remover("prestador_trabalhos", t.id).then(aoMudar))}><Trash2 size={15} /></button>
+                <button className="icone-btn perigo" title="Apagar" onClick={() => confirmar("Apagar este trabalho?").then((ok) => ok && (rodar(() => backend.remover("prestador_trabalhos", t.id).then(aoMudar))))}><Trash2 size={15} /></button>
               </figcaption>
             </figure>
           ))}

@@ -5,7 +5,7 @@ import { useLista } from "../../lib/hooks.js";
 import {
   dataISO, diasAte, fmtData, fmtMoeda, fmtRelativo, fmtWhatsapp, linkWhatsapp, normalizarWhatsapp, ORIGENS_LEAD, PAPEIS,
 } from "../../lib/util.js";
-import { Abas, Botao, Cabecalho, Campo, Modal, Selo, Vazio, useAcao, useAviso } from "../../components/ui.jsx";
+import { Abas, Botao, Cabecalho, Campo, Modal, Selo, Vazio, useAcao, useAviso, confirmar } from "../../components/ui.jsx";
 import { SeloStatus } from "./Painel.jsx";
 import { Faturas } from "./Financeiro.jsx";
 
@@ -128,8 +128,8 @@ function EditarAssinatura({ c, planos, recarregar }) {
       <div className="acoes-linha acoes-rapidas">
         <Botao icone={Check} carregando={ocupado} onClick={() => salvar({ status: "ativa" }, "Assinatura ativada.")}>Ativar (cliente pagou)</Botao>
         <Botao variante="secundario" carregando={ocupado} onClick={prorrogar}>Prorrogar teste +7 dias</Botao>
-        <Botao variante="perigo-suave" carregando={ocupado} onClick={() => confirm("Suspender o acesso deste condomínio?") && salvar({ status: "suspensa" }, "Acesso suspenso.")}>Suspender</Botao>
-        <Botao variante="fantasma" carregando={ocupado} onClick={() => confirm("Cancelar a assinatura?") && salvar({ status: "cancelada" }, "Assinatura cancelada.")}>Cancelar</Botao>
+        <Botao variante="perigo-suave" carregando={ocupado} onClick={() => confirmar("Suspender o acesso deste condomínio?").then((ok) => ok && (salvar({ status: "suspensa" }, "Acesso suspenso.")))}>Suspender</Botao>
+        <Botao variante="fantasma" carregando={ocupado} onClick={() => confirmar("Cancelar a assinatura?").then((ok) => ok && (salvar({ status: "cancelada" }, "Assinatura cancelada.")))}>Cancelar</Botao>
       </div>
       <div className="linha">
         <Campo rotulo="Plano">
@@ -194,7 +194,7 @@ function Membros({ c, recarregar }) {
                 <td><Selo cor={m.status === "ativo" ? "verde" : m.status === "pendente" ? "amarelo" : "vermelho"}>{m.status}</Selo></td>
                 <td className="acoes-celula">
                   {m.status !== "ativo" && <Botao onClick={() => rodar(async () => { await backend.atualizar("membros", m.id, { status: "ativo" }); await recM(); await recarregar(); }, "Usuário aprovado.")}>Aprovar</Botao>}
-                  {m.status === "ativo" && <Botao variante="fantasma" onClick={() => confirm("Bloquear este usuário?") && rodar(async () => { await backend.atualizar("membros", m.id, { status: "bloqueado" }); await recM(); }, "Bloqueado.")}>Bloquear</Botao>}
+                  {m.status === "ativo" && <Botao variante="fantasma" onClick={() => confirmar("Bloquear este usuário?").then((ok) => ok && (rodar(async () => { await backend.atualizar("membros", m.id, { status: "bloqueado" }); await recM(); }, "Bloqueado.")))}>Bloquear</Botao>}
                 </td>
               </tr>
             );

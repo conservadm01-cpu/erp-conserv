@@ -97,6 +97,34 @@ export function Cabecalho({ titulo, sub, children }) {
 }
 
 // ---- Avisos (toasts) ----
+// Confirmação dentro do app (o confirm() do navegador é bloqueado em páginas
+// incorporadas e não combina com o visual). Uso: confirmar("Apagar?").then((ok) => ok && ...)
+let abrirConfirmacao = null;
+export function confirmar(texto) {
+  return new Promise((resolver) => {
+    if (abrirConfirmacao) abrirConfirmacao({ texto, resolver });
+    else resolver(window.confirm(texto));
+  });
+}
+
+function Confirmacoes() {
+  const [atual, setAtual] = useState(null);
+  useEffect(() => {
+    abrirConfirmacao = setAtual;
+    return () => { abrirConfirmacao = null; };
+  }, []);
+  const responder = (ok) => { atual?.resolver(ok); setAtual(null); };
+  return (
+    <Modal titulo="Confirmar" aberto={!!atual} aoFechar={() => responder(false)}
+      rodape={<>
+        <Botao variante="secundario" onClick={() => responder(false)}>Voltar</Botao>
+        <Botao autoFocus onClick={() => responder(true)}>Confirmar</Botao>
+      </>}>
+      <p className="confirmar-texto">{atual?.texto}</p>
+    </Modal>
+  );
+}
+
 const AvisoCtx = createContext(() => {});
 export const useAviso = () => useContext(AvisoCtx);
 
@@ -111,6 +139,7 @@ export function AvisoProvider({ children }) {
   return (
     <AvisoCtx.Provider value={avisar}>
       {children}
+      <Confirmacoes />
       <div className="avisos" aria-live="polite">
         {itens.map((i) => <div key={i.id} className={`aviso aviso-${i.tipo}`}>{i.texto}</div>)}
       </div>

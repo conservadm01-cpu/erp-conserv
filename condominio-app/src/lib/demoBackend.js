@@ -3,7 +3,9 @@
 // reais: aqui não existe segurança de verdade (as senhas de teste ficam
 // no próprio navegador). Em produção, o backend Supabase é usado.
 
-const CHAVE = "condominio-facil-demo-v2";
+import { armazenamento } from "./armazenamento.js";
+
+const CHAVE = "condominio-facil-demo-v3";
 const uid = () => crypto.randomUUID();
 const agora = () => new Date().toISOString();
 const emDias = (d, h = 0, m = 0) => {
@@ -163,9 +165,9 @@ function semear() {
       ],
       whatsapp_envios: [],
       cameras: [
-        { id: uid(), condominio_id: C, nome: "Portaria — entrada", local: "Portão principal", tipo: "hls", url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", visivel_moradores: true, ativa: true, ordem: 1 },
-        { id: uid(), condominio_id: C, nome: "Garagem G1", local: "Subsolo", tipo: "hls", url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", visivel_moradores: false, ativa: true, ordem: 2 },
-        { id: uid(), condominio_id: C, nome: "Playground", local: "Térreo", tipo: "imagem", url: "/demo-camera.svg", visivel_moradores: true, ativa: true, ordem: 3 },
+        { id: uid(), condominio_id: C, nome: "Portaria — entrada", local: "Portão principal", tipo: "imagem", url: "demo-portaria.svg", visivel_moradores: true, ativa: true, ordem: 1 },
+        { id: uid(), condominio_id: C, nome: "Garagem G1", local: "Subsolo", tipo: "imagem", url: "demo-garagem.svg", visivel_moradores: false, ativa: true, ordem: 2 },
+        { id: uid(), condominio_id: C, nome: "Playground", local: "Térreo", tipo: "imagem", url: "demo-camera.svg", visivel_moradores: true, ativa: true, ordem: 3 },
       ],
       prestadores: [
         { id: P.eletricista, user_id: U.prestador, nome: "Diego Eletricista", categoria: "Eletricista", descricao: "Instalações e reparos elétricos residenciais, quadros de luz, chuveiros e iluminação. 12 anos de experiência.", whatsapp: "5511999990005", email: "prestador@demo.com", cidade: "São Paulo", foto_url: null, criado_por: U.prestador, criado_em: emDias(-60) },
@@ -173,8 +175,8 @@ function semear() {
         { id: P.encanador, user_id: null, nome: "Hidro Rápido", categoria: "Encanador", descricao: "Vazamentos, desentupimento e troca de registros.", whatsapp: "5511977776666", email: null, cidade: "São Paulo", foto_url: null, criado_por: U.moradora2, criado_em: emDias(-10) },
       ],
       prestador_trabalhos: [
-        { id: uid(), prestador_id: P.eletricista, titulo: "Troca de quadro de distribuição", descricao: "Quadro antigo substituído por disjuntores DIN + DR.", foto_url: "https://picsum.photos/seed/quadro/640/420", criado_em: emDias(-15) },
-        { id: uid(), prestador_id: P.eletricista, titulo: "Iluminação de sala com LED", descricao: "Perfis de LED embutidos no gesso.", foto_url: "https://picsum.photos/seed/ledsala/640/420", criado_em: emDias(-5) },
+        { id: uid(), prestador_id: P.eletricista, titulo: "Troca de quadro de distribuição", descricao: "Quadro antigo substituído por disjuntores DIN + DR.", foto_url: "demo-trabalho-1.svg", criado_em: emDias(-15) },
+        { id: uid(), prestador_id: P.eletricista, titulo: "Iluminação de sala com LED", descricao: "Perfis de LED embutidos no gesso.", foto_url: "demo-trabalho-2.svg", criado_em: emDias(-5) },
       ],
       prestador_horarios: [
         { id: uid(), prestador_id: P.eletricista, inicio: emDias(2, 8), fim: emDias(2, 12), status: "livre", solicitado_por: null, condominio_id: null, observacao: null },
@@ -201,15 +203,15 @@ export function criarBackendDemo() {
 
   function carregar() {
     try {
-      const s = JSON.parse(localStorage.getItem(CHAVE));
+      const s = JSON.parse(armazenamento.getItem(CHAVE));
       if (s?.t) return s;
     } catch {}
     const novo = semear();
-    localStorage.setItem(CHAVE, JSON.stringify(novo));
+    armazenamento.setItem(CHAVE, JSON.stringify(novo));
     return novo;
   }
   function salvar(tabela) {
-    localStorage.setItem(CHAVE, JSON.stringify(db));
+    armazenamento.setItem(CHAVE, JSON.stringify(db));
     avisar(tabela);
     canal?.postMessage(tabela);
   }
@@ -425,7 +427,7 @@ export function criarBackendDemo() {
   return {
     modo: "demo",
     reiniciarDemo() {
-      localStorage.removeItem(CHAVE);
+      armazenamento.removeItem(CHAVE);
       db = carregar();
       location.reload();
     },

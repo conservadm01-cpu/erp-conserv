@@ -7,7 +7,7 @@ import {
   dataISO, fmtDataCurta, fmtDataHora, fmtHora, fmtMes, juntarDataHora, mesmoDia, MODELOS_SERVICO,
   RECORRENCIAS, somarRecorrencia, TIPOS_SERVICO,
 } from "../lib/util.js";
-import { Abas, Botao, Cabecalho, Campo, Modal, Selo, Vazio, useAcao, useAviso } from "../components/ui.jsx";
+import { Abas, Botao, Cabecalho, Campo, Modal, Selo, Vazio, useAcao, useAviso, confirmar } from "../components/ui.jsx";
 
 const STATUS_RESERVA = { pendente: ["amarelo", "Aguardando aprovação"], confirmada: ["verde", "Confirmada"], recusada: ["vermelho", "Recusada"], cancelada: ["cinza", "Cancelada"] };
 
@@ -319,7 +319,7 @@ function DetalheEvento({ evento: e, area, ehGestor, ehEquipe, aoFechar, aoSalvar
             <Botao icone={Check} carregando={ocupado} onClick={() => acao(() => backend.atualizar("reservas", e.id, { status: "confirmada" }), "Reserva aprovada.")}>Aprovar</Botao>
           </>}
           {(dono || ehGestor) && futuro && ["pendente", "confirmada"].includes(e.status) &&
-            <Botao variante="secundario" carregando={ocupado} onClick={() => confirm("Cancelar esta reserva?") && acao(() => backend.atualizar("reservas", e.id, { status: "cancelada" }), "Reserva cancelada.")}>Cancelar reserva</Botao>}
+            <Botao variante="secundario" carregando={ocupado} onClick={() => confirmar("Cancelar esta reserva?").then((ok) => ok && (acao(() => backend.atualizar("reservas", e.id, { status: "cancelada" }), "Reserva cancelada.")))}>Cancelar reserva</Botao>}
         </>}>
         <dl className="detalhes">
           <dt>Quando</dt><dd>{fmtDataHora(e.inicio)} até {fmtHora(e.fim)}</dd>
@@ -333,7 +333,7 @@ function DetalheEvento({ evento: e, area, ehGestor, ehEquipe, aoFechar, aoSalvar
   return (
     <Modal titulo={e.titulo} aberto aoFechar={aoFechar}
       rodape={<>
-        {ehGestor && <Botao variante="perigo-suave" icone={Trash2} carregando={ocupado} onClick={() => confirm("Cancelar este serviço?") && acao(() => backend.atualizar("servicos", e.id, { status: "cancelado" }), "Serviço cancelado.")}>Cancelar</Botao>}
+        {ehGestor && <Botao variante="perigo-suave" icone={Trash2} carregando={ocupado} onClick={() => confirmar("Cancelar este serviço?").then((ok) => ok && (acao(() => backend.atualizar("servicos", e.id, { status: "cancelado" }), "Serviço cancelado.")))}>Cancelar</Botao>}
         {ehEquipe && e.status === "agendado" && <Botao icone={Check} carregando={ocupado} onClick={() => acao(() => backend.atualizar("servicos", e.id, { status: "concluido" }), "Marcado como concluído.")}>Marcar como concluído</Botao>}
         {ehEquipe && e.status === "concluido" && <Botao variante="secundario" carregando={ocupado} onClick={() => acao(() => backend.atualizar("servicos", e.id, { status: "agendado" }))}>Reabrir</Botao>}
       </>}>

@@ -3,7 +3,7 @@ import { Eye, EyeOff, Maximize2, Pencil, Plus, Trash2, Video, VideoOff, ShieldAl
 import { backend } from "../lib/backend.js";
 import { useApp } from "../lib/contexto.js";
 import { useLista } from "../lib/hooks.js";
-import { Botao, Cabecalho, Campo, Carregando, Modal, Selo, Vazio, useAcao } from "../components/ui.jsx";
+import { Botao, Cabecalho, Campo, Carregando, Modal, Selo, Vazio, useAcao, confirmar } from "../components/ui.jsx";
 
 const TIPOS = {
   hls: "Vídeo ao vivo HLS (.m3u8)",
@@ -56,7 +56,7 @@ export default function Cameras() {
                   <button className="icone-btn" title="Tela cheia" onClick={() => setTela(c)}><Maximize2 size={16} /></button>
                   {ehGestor && <>
                     <button className="icone-btn" title="Editar" onClick={() => setEdit(c)}><Pencil size={16} /></button>
-                    <button className="icone-btn perigo" title="Remover" onClick={() => confirm(`Remover a câmera "${c.nome}"?`) && rodar(() => backend.remover("cameras", c.id).then(recarregar), "Câmera removida.")}><Trash2 size={16} /></button>
+                    <button className="icone-btn perigo" title="Remover" onClick={() => confirmar(`Remover a câmera "${c.nome}"?`).then((ok) => ok && (rodar(() => backend.remover("cameras", c.id).then(recarregar), "Câmera removida.")))}><Trash2 size={16} /></button>
                   </>}
                 </div>
               </div>

@@ -4,9 +4,12 @@ import App from "./App.jsx";
 import { AvisoProvider } from "./components/ui.jsx";
 import "./styles.css";
 
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
-}
+// Instalação como app (PWA). Em páginas incorporadas o navegador não permite; ignoramos.
+window.addEventListener("load", () => {
+  try {
+    if (window.top === window) navigator.serviceWorker?.register("sw.js").catch(() => {});
+  } catch {}
+});
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

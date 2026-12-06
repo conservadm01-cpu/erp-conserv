@@ -4,7 +4,7 @@ import { backend } from "../lib/backend.js";
 import { useApp } from "../lib/contexto.js";
 import { useLista } from "../lib/hooks.js";
 import { CATEGORIAS_PRESTADOR, fmtData, fmtDataCurta, fmtHora, fmtWhatsapp, linkWhatsapp, normalizarWhatsapp } from "../lib/util.js";
-import { Abas, Avatar, Botao, Cabecalho, Campo, Carregando, Modal, Selo, Vazio, useAcao, useAviso } from "../components/ui.jsx";
+import { Abas, Avatar, Botao, Cabecalho, Campo, Carregando, Modal, Selo, Vazio, useAcao, useAviso, confirmar } from "../components/ui.jsx";
 
 export function Estrelas({ nota, tamanho = 14, aoEscolher }) {
   return (
@@ -158,7 +158,7 @@ function DetalhePrestador({ prestador: p, avaliacoes, horarios, aoFechar, aoMuda
             {p.whatsapp && <a className="btn btn-whats" href={linkWhatsapp(p.whatsapp, `Olá ${p.nome}! Vi seu perfil no app do ${condo.nome}.`)} target="_blank" rel="noreferrer"><MessageCircle size={16} /> {fmtWhatsapp(p.whatsapp)}</a>}
             {souDono && !p.user_id && <>
               <Botao variante="fantasma" icone={Pencil} onClick={() => aoEditar(p)}>Editar</Botao>
-              <Botao variante="fantasma" icone={Trash2} onClick={() => confirm("Remover esta indicação?") && rodar(async () => { await backend.remover("prestadores", p.id); aoMudar(); aoFechar(); }, "Indicação removida.")}>Remover</Botao>
+              <Botao variante="fantasma" icone={Trash2} onClick={() => confirmar("Remover esta indicação?").then((ok) => ok && (rodar(async () => { await backend.remover("prestadores", p.id); aoMudar(); aoFechar(); }, "Indicação removida.")))}>Remover</Botao>
             </>}
           </div>
         </div>

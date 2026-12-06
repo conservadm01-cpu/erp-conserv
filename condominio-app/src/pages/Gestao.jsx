@@ -5,7 +5,7 @@ import { useApp } from "../lib/contexto.js";
 import { useLista } from "../lib/hooks.js";
 import { diasAte, fmtData, fmtDataHora, fmtMoeda, fmtWhatsapp, limiteTexto, linkWhatsapp, PAPEIS, statusReal, STATUS_ASSINATURA, WHATSAPP_VENDAS } from "../lib/util.js";
 import { CartoesPlanos, usePlanos } from "./Planos.jsx";
-import { Abas, Avatar, Botao, Cabecalho, Campo, Modal, Selo, Vazio, useAcao, useAviso } from "../components/ui.jsx";
+import { Abas, Avatar, Botao, Cabecalho, Campo, Modal, Selo, Vazio, useAcao, useAviso, confirmar } from "../components/ui.jsx";
 
 export default function Gestao() {
   const { membros } = useApp();
@@ -65,14 +65,14 @@ function Membros({ status }) {
                     <td className="acoes-celula">
                       {m.status === "pendente" && <>
                         <Botao icone={Check} onClick={() => mudar(m, { status: "ativo" }, "Cadastro aprovado.")}>Aprovar</Botao>
-                        <Botao variante="perigo-suave" icone={X} onClick={() => confirm("Recusar este cadastro?") && rodar(() => backend.remover("membros", m.id).then(recarregarMembros), "Cadastro recusado.")}>Recusar</Botao>
+                        <Botao variante="perigo-suave" icone={X} onClick={() => confirmar("Recusar este cadastro?").then((ok) => ok && (rodar(() => backend.remover("membros", m.id).then(recarregarMembros), "Cadastro recusado.")))}>Recusar</Botao>
                       </>}
                       {m.status !== "pendente" && m.user_id !== usuario.id && <>
                         <button className="icone-btn" title="Editar" onClick={() => setEditar(m)}><Pencil size={16} /></button>
                         {m.status === "ativo"
-                          ? <button className="icone-btn perigo" title="Bloquear acesso" onClick={() => confirm(`Bloquear o acesso de ${nome(m.user_id)}?`) && mudar(m, { status: "bloqueado" }, "Acesso bloqueado.")}><UserX size={16} /></button>
+                          ? <button className="icone-btn perigo" title="Bloquear acesso" onClick={() => confirmar(`Bloquear o acesso de ${nome(m.user_id)}?`).then((ok) => ok && (mudar(m, { status: "bloqueado" }, "Acesso bloqueado.")))}><UserX size={16} /></button>
                           : <button className="icone-btn" title="Reativar" onClick={() => mudar(m, { status: "ativo" }, "Acesso reativado.")}><Check size={16} /></button>}
-                        <button className="icone-btn perigo" title="Remover do condomínio" onClick={() => confirm(`Remover ${nome(m.user_id)} do condomínio?`) && rodar(() => backend.remover("membros", m.id).then(recarregarMembros), "Removido.")}><Trash2 size={16} /></button>
+                        <button className="icone-btn perigo" title="Remover do condomínio" onClick={() => confirmar(`Remover ${nome(m.user_id)} do condomínio?`).then((ok) => ok && (rodar(() => backend.remover("membros", m.id).then(recarregarMembros), "Removido.")))}><Trash2 size={16} /></button>
                       </>}
                     </td>
                   </tr>
@@ -124,7 +124,7 @@ function Espacos() {
                 <h3>{a.nome} {!a.ativa && <Selo cor="vermelho">Indisponível</Selo>}</h3>
                 <div className="acoes-linha">
                   <button className="icone-btn" title="Editar" onClick={() => setEdit(a)}><Pencil size={16} /></button>
-                  <button className="icone-btn perigo" title="Apagar" onClick={() => confirm(`Apagar "${a.nome}" e todas as reservas dele?`) && rodar(() => backend.remover("areas", a.id).then(recarregar), "Espaço apagado.")}><Trash2 size={16} /></button>
+                  <button className="icone-btn perigo" title="Apagar" onClick={() => confirmar(`Apagar "${a.nome}" e todas as reservas dele?`).then((ok) => ok && (rodar(() => backend.remover("areas", a.id).then(recarregar), "Espaço apagado.")))}><Trash2 size={16} /></button>
                 </div>
               </div>
               <ul className="mini">
@@ -186,8 +186,7 @@ function DadosCondominio() {
   const [rodar, ocupado] = useAcao();
   const link = `${window.location.origin}`;
   const copiar = (t) => navigator.clipboard?.writeText(t).then(() => avisar("Copiado!"));
-  const novoCodigo = () => confirm("Gerar um novo código? O código atual deixará de funcionar.") &&
-    rodar(() => backend.atualizar("condominios", condo.id, { codigo_convite: Math.random().toString(36).slice(2, 10).toUpperCase() }).then(recarregarConta), "Novo código gerado.");
+  const novoCodigo = () => confirmar("Gerar um novo código? O código atual deixará de funcionar.").then((ok) => ok && (rodar(() => backend.atualizar("condominios", condo.id, { codigo_convite: Math.random().toString(36).slice(2, 10).toUpperCase() }).then(recarregarConta), "Novo código gerado.")));
   const textoConvite = `Olá! O ${condo.nome} agora tem app: reservas, comunicados, chat com a gestão e mais.\n1) Acesse ${link}\n2) Crie sua conta\n3) Use o código de convite: ${condo.codigo_convite}`;
   return (
     <div className="grade-2">

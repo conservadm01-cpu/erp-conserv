@@ -3,7 +3,7 @@ import { Trash2, UserPlus } from "lucide-react";
 import { backend } from "../../lib/backend.js";
 import { useLista } from "../../lib/hooks.js";
 import { fmtData } from "../../lib/util.js";
-import { Avatar, Botao, Cabecalho, Campo, Selo, useAcao } from "../../components/ui.jsx";
+import { Avatar, Botao, Cabecalho, Campo, Selo, useAcao, confirmar } from "../../components/ui.jsx";
 
 const PAPEIS = {
   dono: "Dono — acesso total, planos e equipe",
@@ -41,7 +41,7 @@ export default function Equipe({ papel, usuario }) {
                       </select>
                     ) : <Selo cor={a.papel === "dono" ? "verde" : "azul"}>{a.papel}</Selo>}</td>
                     <td>{a.criado_em ? fmtData(a.criado_em) : "—"}</td>
-                    <td>{dono && a.user_id !== usuario.id && <button className="icone-btn perigo" title="Remover" onClick={() => confirm("Remover o acesso de administração desta pessoa?") && rodar(async () => { await backend.remover("admins_plataforma", a.user_id, "user_id"); await recarregar(); }, "Acesso removido.")}><Trash2 size={16} /></button>}</td>
+                    <td>{dono && a.user_id !== usuario.id && <button className="icone-btn perigo" title="Remover" onClick={() => confirmar("Remover o acesso de administração desta pessoa?").then((ok) => ok && (rodar(async () => { await backend.remover("admins_plataforma", a.user_id, "user_id"); await recarregar(); }, "Acesso removido.")))}><Trash2 size={16} /></button>}</td>
                   </tr>
                 );
               })}

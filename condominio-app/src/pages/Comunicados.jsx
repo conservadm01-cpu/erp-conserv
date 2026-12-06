@@ -4,7 +4,7 @@ import { backend } from "../lib/backend.js";
 import { useApp } from "../lib/contexto.js";
 import { useLista } from "../lib/hooks.js";
 import { fmtDataHora } from "../lib/util.js";
-import { Botao, Cabecalho, Campo, Carregando, Modal, Vazio, useAcao, useAviso } from "../components/ui.jsx";
+import { Botao, Cabecalho, Campo, Carregando, Modal, Vazio, useAcao, useAviso, confirmar } from "../components/ui.jsx";
 
 export default function Comunicados() {
   const { condo, ehGestor, nome } = useApp();
@@ -29,7 +29,7 @@ export default function Comunicados() {
                 {ehGestor && (
                   <div className="acoes-linha">
                     <button className="icone-btn" title={c.fixado ? "Desafixar" : "Fixar no topo"} onClick={() => rodar(() => backend.atualizar("comunicados", c.id, { fixado: !c.fixado }).then(recarregar))}><Pin size={16} /></button>
-                    <button className="icone-btn perigo" title="Apagar" onClick={() => confirm("Apagar este comunicado?") && rodar(() => backend.remover("comunicados", c.id).then(recarregar), "Comunicado apagado.")}><Trash2 size={16} /></button>
+                    <button className="icone-btn perigo" title="Apagar" onClick={() => confirmar("Apagar este comunicado?").then((ok) => ok && (rodar(() => backend.remover("comunicados", c.id).then(recarregar), "Comunicado apagado.")))}><Trash2 size={16} /></button>
                   </div>
                 )}
               </div>

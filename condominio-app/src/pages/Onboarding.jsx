@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Building2, Clock, KeyRound, LogOut, Plus } from "lucide-react";
 import { backend } from "../lib/backend.js";
+import { armazenamento } from "../lib/armazenamento.js";
 import { PAPEIS } from "../lib/util.js";
 import { Botao, Campo, useAcao } from "../components/ui.jsx";
 
@@ -21,7 +22,7 @@ export default function Onboarding({ perfil, vinculos, condominios, aoConcluir }
         await backend.rpc("entrar_condominio", { p_codigo: f.codigo, p_papel: f.papel, p_bloco: f.bloco || null, p_unidade: f.unidade || null });
       } else {
         const id = await backend.rpc("criar_condominio", { p_nome: f.nome, p_endereco: f.endereco || null, p_bloco: f.bloco || null, p_unidade: f.unidade || null });
-        localStorage.setItem("condo-atual", id);
+        armazenamento.setItem("condo-atual", id);
       }
       await aoConcluir();
     }, modo === "entrar" ? "Pedido enviado! Aguarde a aprovação da gestão." : "Condomínio criado. Você é o(a) síndico(a).");

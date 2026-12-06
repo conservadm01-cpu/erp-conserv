@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { CalendarClock, MessageCircle, Plus, Trash2, Trophy } from "lucide-react";
 import { backend } from "../../lib/backend.js";
 import { ETAPAS_LEAD, fmtData, fmtMoeda, fmtWhatsapp, linkWhatsapp, normalizarWhatsapp, ORIGENS_LEAD } from "../../lib/util.js";
-import { Botao, Cabecalho, Campo, Modal, Selo, useAcao } from "../../components/ui.jsx";
+import { Botao, Cabecalho, Campo, Modal, Selo, useAcao, confirmar } from "../../components/ui.jsx";
 import { NovoCliente } from "./Clientes.jsx";
 
 const ABERTAS = ["novo", "contato", "demonstracao", "proposta"];
@@ -114,7 +114,7 @@ function EditarLead({ lead, planos, aoFechar, recarregar, aoConverter }) {
   return (
     <Modal titulo={lead.id ? lead.nome_condominio : "Nova oportunidade"} aberto largo aoFechar={aoFechar}
       rodape={<>
-        {lead.id && <Botao variante="fantasma" icone={Trash2} onClick={() => confirm("Apagar esta oportunidade?") && rodar(async () => { await backend.remover("leads", lead.id); await recarregar(); aoFechar(); })}>Apagar</Botao>}
+        {lead.id && <Botao variante="fantasma" icone={Trash2} onClick={() => confirmar("Apagar esta oportunidade?").then((ok) => ok && (rodar(async () => { await backend.remover("leads", lead.id); await recarregar(); aoFechar(); })))}>Apagar</Botao>}
         {tel && <a className="btn btn-whats" target="_blank" rel="noreferrer" href={linkWhatsapp(tel, `Olá ${f.contato_nome || ""}! Aqui é do Condomínio Fácil, tudo bem?`)}><MessageCircle size={16} /> WhatsApp</a>}
         {lead.id && !lead.condominio_id && <Botao variante="secundario" icone={Trophy} onClick={() => aoConverter(lead)}>Fechou! Criar cliente</Botao>}
         <Botao carregando={ocupado} onClick={salvar}>Salvar</Botao>
