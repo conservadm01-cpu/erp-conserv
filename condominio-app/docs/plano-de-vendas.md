@@ -48,6 +48,9 @@ Inclui:
 | Morador pede indicação de eletricista toda semana | Mural de prestadores avaliados pelos vizinhos |
 | Reclamação solta no corredor | Ocorrências com foto, andamento e resposta |
 | Controle de quem é morador | Cadastro com código de convite + **aprovação do síndico** |
+| "Não sei se o zelador fez a ronda / limpou a garagem" | **Rotinas da equipe** com checklist e foto; o colaborador marca no celular e o síndico vê o % de cumprimento |
+| AVCB ou seguro vencido descoberto tarde demais | **Documentos com alerta de vencimento** 60 dias antes |
+| Administradora com 30 prédios, cada um num grupo de WhatsApp | **Portal da administradora**: a carteira inteira numa tela, comunicado em massa e vencimentos de todos os prédios |
 
 **Frase de posicionamento:**
 
@@ -74,7 +77,7 @@ Inclui:
 |---|---|---|---|---|
 | **A. Condomínio de síndico morador** | Síndico + conselho | 30–150 unidades | Essencial / Profissional | 1–4 semanas (pode precisar de assembleia) |
 | **B. Síndico profissional** | O próprio síndico (cuida de 3–15 condomínios) | 60–300 unidades | Profissional / Premium | 1–2 semanas; depois expande para a carteira dele |
-| **C. Administradora** | Sócio / gerente de condomínios | carteira de 10–200 condomínios | Administradoras (volume) | 1–3 meses |
+| **C. Administradora** | Sócio / gerente de condomínios | carteira de 10–200 condomínios | Administradoras (volume) + **portal da carteira** | 1–3 meses |
 
 **Comece por B (síndico profissional).** Ele decide sozinho e sente a dor em vários prédios ao mesmo tempo. Cada venda pode virar 5 ou 10 condomínios. O perfil C traz volume, mas demora mais: trabalhe-o em paralelo a partir do mês 3.
 
@@ -138,6 +141,7 @@ Estes são os valores já cadastrados no app. O dono edita em *Administração �
   | 30 ou mais | 30% |
 
   A administradora pode **revender** com margem própria ou repassar o custo na taxa de administração.
+  O **portal da administradora** vem incluso: carteira com pendências de cada prédio, agenda consolidada, comunicado em massa, documentos e vencimentos de todos os condomínios e equipe própria (dono, gerente, assistente). É o argumento principal com esse público: "sua equipe para de caçar informação em 30 grupos de WhatsApp".
 - **Desconto máximo do vendedor:** 15% no 1º ano, ou 1 mês grátis. Acima disso, só o dono aprova.
 - **Implantação:** grátis. Para Premium e administradoras, ofereça treinamento por vídeo de 1 h incluso.
 - **Acima do limite de unidades:** suba de plano. O app bloqueia a aprovação de novos moradores e avisa o síndico.
@@ -247,6 +251,8 @@ Roteiro (20 min):
    - **Reservas:** tente reservar uma data ocupada e veja o bloqueio.
    - **Comunicação:** publique um comunicado com WhatsApp e mostre a mensagem chegando no seu celular.
    - **Manutenção:** aplique o modelo "Limpeza da caixa d'água — semestral".
+   - **Equipe:** aplique as rotinas prontas e mostre o zelador marcando uma tarefa com foto no celular.
+   - **Administradora:** abra o portal e mostre a carteira com os alertas de cada prédio e um comunicado em massa.
 3. **(4 min)** Mostre a visão do morador no celular: simples, sem instalar nada.
 4. **(3 min)** Segurança:
    - aprovação de moradores;
@@ -469,5 +475,5 @@ A comissão só é paga após o **1º pagamento** do cliente.
 | 3–4 | Montar a lista de 100 síndicos profissionais e 30 administradoras da cidade. Criar o Instagram com 9 posts iniciais. Gravar o vídeo de demonstração de 3 min. |
 | 4–8 | Prospecção diária (10 abordagens/dia útil). Meta: 5 clientes pagantes até a semana 8. |
 | 6 | Lançar o programa de indicação (1 mês grátis) e o de parceiros (20% recorrente). |
-| 8–12 | Primeira reunião com 5 administradoras. Ativar anúncio no Google se o CAC orgânico estiver ok. Pôr o Asaas em produção com o agendamento mensal (README, seção 6.6). |
+| 8–12 | Primeira reunião com 5 administradoras, demonstrando o portal da carteira (conta de teste "Administradora"). Ativar anúncio no Google se o CAC orgânico estiver ok. Pôr o Asaas em produção com o agendamento mensal (README, seção 6.6). |
 | 12 | Revisar este plano com os números reais: preço, conversão, churn e canal que mais trouxe clientes. |

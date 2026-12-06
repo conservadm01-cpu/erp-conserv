@@ -440,3 +440,68 @@ code { background: #eef2f1; padding: 1px 5px; border-radius: 4px; }
 .kanban-cartao small.atrasado { color: var(--perigo); font-weight: 700; }
 .confirmar-texto { font-size: 16px; line-height: 1.5; margin: 4px 0 8px; }
 .texto-copiar { width: 100%; font: 13px/1.4 ui-monospace, monospace; word-break: break-all; }
+
+/* ---------- Equipe e tarefas ---------- */
+.barra-dia { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.barra-dia input[type="date"] { width: auto; }
+.barra-dia select { width: auto; }
+.dia-extenso { text-transform: capitalize; margin-left: 6px; }
+.resumo-dia { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; font-size: .92rem; }
+.progresso { flex: 1 1 160px; height: 8px; background: #e7ecea; border-radius: 99px; overflow: hidden; }
+.progresso span { display: block; height: 100%; background: var(--verde-2); border-radius: 99px; transition: width .3s; }
+.grupo-tarefas .cartao-topo small { white-space: nowrap; }
+.lista-tarefas { list-style: none; margin: 0; padding: 0; }
+.tarefa { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: start; padding: 12px 6px; border-top: 1px solid #eef2f1; border-left: 3px solid transparent; }
+.tarefa-atrasada { border-left-color: #f04438; background: #fffafa; }
+.tarefa-feita { border-left-color: #12b76a; }
+.tarefa-feita .tarefa-titulo strong { color: var(--suave); }
+.tarefa-nao_feita { border-left-color: #f79009; }
+.tarefa-hora { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--verde); padding-top: 2px; }
+.tarefa-titulo { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.tarefa-corpo small { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.tarefa-desc { font-size: .86rem; color: #3f4b48; margin: 4px 0 0; }
+.tarefa-exec { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; font-size: .84rem; color: #085d3a; }
+.tarefa-exec span { display: inline-flex; gap: 4px; align-items: center; }
+.tarefa-exec em { color: var(--suave); }
+.tarefa-foto { width: 56px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid var(--borda); }
+.checklist { border: 1px solid var(--borda); border-radius: 10px; padding: 6px 14px 8px; margin: 0 0 14px; }
+.checklist legend { font-weight: 600; font-size: .9rem; padding: 0 4px; display: flex; gap: 8px; align-items: center; }
+.dias-semana { display: flex; gap: 6px; flex-wrap: wrap; margin: -4px 0 14px; }
+.dias-semana button { border: 1px solid var(--borda); background: #fff; border-radius: 99px; padding: 5px 12px; font-size: .85rem; font-weight: 600; color: var(--suave); }
+.dias-semana button.ativo { background: var(--verde-2); border-color: var(--verde-2); color: #fff; }
+.editar-checklist { display: flex; flex-direction: column; gap: 6px; }
+.grade-modelos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.modelo { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; cursor: pointer; }
+.modelo input { width: auto; margin-top: 3px; }
+.modelo div { display: flex; flex-direction: column; gap: 2px; }
+.modelo.marcado { border-color: var(--verde-2); background: var(--verde-claro); }
+.modelo.desativado { opacity: .55; cursor: default; }
+.tabela-semana th.hoje { color: var(--verde); }
+.tabela-semana td { white-space: nowrap; }
+.celula-semana { border: 0; border-radius: 8px; padding: 4px 10px; font-weight: 700; font-size: .85rem; background: #eef2f1; display: inline-block; }
+.celula-semana.bom { background: #dcfae6; color: #085d3a; }
+.celula-semana.neutro { background: #e0f2fe; color: #075985; }
+.celula-semana.ruim { background: #fee4e2; color: #912018; }
+.legenda-semana { display: flex; gap: 8px; flex-wrap: wrap; font-size: .8rem; margin: 12px 0 0; }
+.colaborador.inativo { opacity: .6; }
+.onboarding .segmentado { flex-wrap: wrap; }
+
+/* ---------- Portal da administradora ---------- */
+.layout-adm .lateral { background: #1d1b33; }
+.layout-adm .lateral nav button:hover { background: #2c2950; }
+.layout-adm .lateral nav button.ativo { background: #3b3770; }
+.layout-adm .lateral-rodape { border-top-color: #3b3770; }
+.layout-adm .marca select { margin-top: 4px; background: #2c2950; color: #fff; border-color: #3b3770; }
+.grade-carteira { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.condo-carteira { display: flex; flex-direction: column; }
+.condo-carteira .detalhes { font-size: .86rem; }
+.condo-carteira code { background: #eef2f1; padding: 1px 6px; border-radius: 5px; }
+.alertas-condo { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 4px; font-size: .86rem; }
+.alertas-condo li { display: flex; gap: 6px; align-items: center; }
+.condo-carteira .acoes-linha { margin-top: auto; }
+fieldset.sem-borda { border: 0; padding: 0; margin: 0; }
+@media (max-width: 640px) {
+  .tarefa { grid-template-columns: 44px 1fr; }
+  .tarefa .acoes-celula { grid-column: 2; justify-content: flex-start; }
+}
+.segmentado.pequeno button { white-space: nowrap; }

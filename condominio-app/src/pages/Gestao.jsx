@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Check, Copy, Pencil, Plus, RefreshCw, Smartphone, Trash2, UserX, X } from "lucide-react";
+import { Briefcase, Check, Copy, Link2, Pencil, Plus, RefreshCw, Smartphone, Trash2, Unlink, UserX, X } from "lucide-react";
 import { backend } from "../lib/backend.js";
 import { useApp } from "../lib/contexto.js";
 import { useLista } from "../lib/hooks.js";
@@ -19,6 +19,7 @@ export default function Gestao() {
         ["espacos", "Espaços"],
         ["condominio", "Condomínio e convite"],
         ["whatsapp", "Envios WhatsApp"],
+        ["administradora", "Administradora"],
         ["assinatura", "Plano e assinatura"],
       ]} />
       {aba === "pendentes" && <Membros status="pendente" />}
@@ -26,6 +27,7 @@ export default function Gestao() {
       {aba === "espacos" && <Espacos />}
       {aba === "condominio" && <DadosCondominio />}
       {aba === "whatsapp" && <EnviosWhatsapp />}
+      {aba === "administradora" && <VinculoAdministradora />}
       {aba === "assinatura" && <Assinatura />}
     </div>
   );
@@ -210,6 +212,65 @@ function DadosCondominio() {
         <Campo rotulo="Endereço"><input value={f.endereco} onChange={(e) => setF({ ...f, endereco: e.target.value })} /></Campo>
         <Campo rotulo="CNPJ"><input value={f.cnpj} onChange={(e) => setF({ ...f, cnpj: e.target.value })} /></Campo>
         <Botao carregando={ocupado} onClick={() => rodar(() => backend.atualizar("condominios", condo.id, { nome: f.nome, endereco: f.endereco || null, cnpj: f.cnpj || null }).then(recarregarConta), "Dados salvos.")}>Salvar</Botao>
+      </div>
+    </div>
+  );
+}
+
+// Síndico vincula a administradora (com o código dela) ou desfaz o vínculo.
+function VinculoAdministradora() {
+  const { condo, vinculo, membros, nome, recarregarConta, recarregarMembros } = useApp();
+  const [adm] = useLista("administradoras", { where: [["id", "eq", condo.administradora_id || ""]] }, { desligado: !condo.administradora_id });
+  const [codigo, setCodigo] = useState("");
+  const [rodar, ocupado] = useAcao();
+  const souSindico = ["sindico", "subsindico"].includes(vinculo.papel) && !vinculo.via_administradora;
+  const equipe = membros.filter((m) => m.via_administradora);
+  const atual = condo.administradora_id ? adm[0] : null;
+  async function vincular(e) {
+    e.preventDefault();
+    await rodar(async () => {
+      const n = await backend.rpc("vincular_administradora", { p_condominio: condo.id, p_codigo: codigo });
+      setCodigo("");
+      await Promise.all([recarregarConta(), recarregarMembros()]);
+      return n;
+    }, "Administradora vinculada. A equipe dela já tem acesso de gestão.");
+  }
+  const desvincular = () => confirmar(`Desfazer o vínculo com ${atual?.nome || "a administradora"}? A equipe dela perde o acesso a este condomínio.`).then((ok) =>
+    ok && rodar(() => backend.rpc("desvincular_administradora", { p_condominio: condo.id }).then(() => Promise.all([recarregarConta(), recarregarMembros()])), "Vínculo desfeito."));
+  return (
+    <div className="grade-2">
+      <div className="cartao">
+        <h2><Briefcase size={18} /> Administradora do condomínio</h2>
+        {condo.administradora_id ? (
+          <>
+            <dl className="detalhes">
+              <dt>Empresa</dt><dd><strong>{atual?.nome || "…"}</strong></dd>
+              {atual?.cnpj && <><dt>CNPJ</dt><dd>{atual.cnpj}</dd></>}
+              {atual?.telefone && <><dt>Telefone</dt><dd>{atual.telefone}</dd></>}
+              {atual?.email && <><dt>E-mail</dt><dd>{atual.email}</dd></>}
+            </dl>
+            <h4>Equipe com acesso de gestão</h4>
+            {equipe.length === 0 ? <p className="sub">Ninguém.</p> : (
+              <ul className="lista-pessoas">{equipe.map((m) => <li key={m.id}><Avatar nome={nome(m.user_id)} tamanho={28} /><div>{nome(m.user_id)}<small>Administradora</small></div></li>)}</ul>
+            )}
+            {souSindico && <Botao variante="perigo-suave" icone={Unlink} carregando={ocupado} onClick={desvincular}>Desfazer vínculo</Botao>}
+          </>
+        ) : souSindico ? (
+          <form onSubmit={vincular}>
+            <p>Sua administradora usa o Condomínio Fácil? Digite o <strong>código da administradora</strong> (ela encontra em <em>Portal → Dados e código</em>).</p>
+            <Campo rotulo="Código da administradora"><input value={codigo} onChange={(e) => setCodigo(e.target.value)} required style={{ textTransform: "uppercase" }} /></Campo>
+            <Botao type="submit" icone={Link2} carregando={ocupado}>Vincular administradora</Botao>
+          </form>
+        ) : <p className="sub">Nenhuma administradora vinculada. Só o síndico ou subsíndico pode vincular.</p>}
+      </div>
+      <div className="cartao">
+        <h2>O que muda ao vincular</h2>
+        <ul className="mini">
+          <li>A equipe da administradora entra como <strong>gestão</strong> do condomínio: aprova cadastros e reservas, publica comunicados, cuida da equipe e dos documentos.</li>
+          <li>A administradora acompanha este condomínio no portal dela, junto com os outros da carteira (pendências, agenda, vencimentos).</li>
+          <li>O síndico continua com todo o acesso e pode desfazer o vínculo quando quiser.</li>
+          <li>Conversas privadas do chat continuam privadas: só quem participa delas lê.</li>
+        </ul>
       </div>
     </div>
   );

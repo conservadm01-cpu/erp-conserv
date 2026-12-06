@@ -160,7 +160,7 @@ export default function Login() {
           <div className="demo-contas">
             <small>Contas de teste (senha <code>demo1234</code>):</small>
             <div>
-              {[["sindico@demo.com", "Síndica"], ["morador@demo.com", "Morador"], ["porteiro@demo.com", "Portaria"], ["prestador@demo.com", "Prestador"], ["novo@demo.com", "Sem condomínio"], ["admin@demo.com", "Dono do app"]].map(([e, n]) => (
+              {[["sindico@demo.com", "Síndica"], ["morador@demo.com", "Morador"], ["porteiro@demo.com", "Portaria"], ["zelador@demo.com", "Zelador"], ["administradora@demo.com", "Administradora"], ["prestador@demo.com", "Prestador"], ["novo@demo.com", "Sem condomínio"], ["admin@demo.com", "Dono do app"]].map(([e, n]) => (
                 <button type="button" key={e} onClick={() => entrarDemo(e)}>{n}</button>
               ))}
             </div>

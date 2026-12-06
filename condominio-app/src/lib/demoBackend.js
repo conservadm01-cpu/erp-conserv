@@ -4,8 +4,10 @@
 // no próprio navegador). Em produção, o backend Supabase é usado.
 
 import { armazenamento } from "./armazenamento.js";
+import { MODELOS_ROTINA, ocorreEm, somarDias } from "./rotinas.js";
+import { dataISO } from "./util.js";
 
-const CHAVE = "condominio-facil-demo-v3";
+const CHAVE = "condominio-facil-demo-v4";
 const uid = () => crypto.randomUUID();
 const agora = () => new Date().toISOString();
 const emDias = (d, h = 0, m = 0) => {
@@ -17,7 +19,7 @@ const emDias = (d, h = 0, m = 0) => {
 
 function semear() {
   const C = uid();
-  const U = { sindico: uid(), morador: uid(), moradora2: uid(), porteiro: uid(), prestador: uid() };
+  const U = { sindico: uid(), morador: uid(), moradora2: uid(), porteiro: uid(), prestador: uid(), zelador: uid(), adm: uid() };
   const A = { salao: uid(), churras: uid(), piscina: uid(), quadra: uid() };
   const geral = uid();
   const dm = uid();
@@ -30,6 +32,8 @@ function semear() {
     { id: U.moradora2, nome: "Carla Mendes", tipo: "pessoa" },
     { id: U.porteiro, nome: "José (Portaria)", tipo: "pessoa" },
     { id: U.prestador, nome: "Diego Eletricista", tipo: "prestador" },
+    { id: U.zelador, nome: "Antônio Ferreira (Zelador)", tipo: "pessoa" },
+    { id: U.adm, nome: "Roberta Lima (Administradora)", tipo: "pessoa" },
   ];
   const privados = [
     { id: U.sindico, email: "sindico@demo.com", whatsapp: "5511999990001", whatsapp_optin: true },
@@ -37,6 +41,8 @@ function semear() {
     { id: U.moradora2, email: "carla@demo.com", whatsapp: "5511999990003", whatsapp_optin: false },
     { id: U.porteiro, email: "porteiro@demo.com", whatsapp: "5511999990004", whatsapp_optin: true },
     { id: U.prestador, email: "prestador@demo.com", whatsapp: "5511999990005", whatsapp_optin: true },
+    { id: U.zelador, email: "zelador@demo.com", whatsapp: "5511999990007", whatsapp_optin: true },
+    { id: U.adm, email: "administradora@demo.com", whatsapp: "5511999990008", whatsapp_optin: true },
   ];
   const usuarios = privados.map((p) => ({ id: p.id, email: p.email, senha: "demo1234" }));
   usuarios.push({ id: uid(), email: "novo@demo.com", senha: "demo1234", semPerfil: true });
@@ -103,13 +109,81 @@ function semear() {
     lead("Parque das Águas", "Adm. Lima & Cia", "administradora", "Jundiaí", 180, "administradora parceira", "fechado", "profissional", 30, "Fechado com 10% de desconto de parceiro."),
   ];
 
+  // ---- Equipe do condomínio, rotinas e execuções ----
+  const hojeD = dataISO(new Date());
+  const K = { porteiro: uid(), zelador: uid(), faxineira: uid(), jardineiro: uid(), vigia: uid() };
+  const colaboradores = [
+    { id: K.porteiro, condominio_id: C, nome: "José Santos", funcao: "porteiro", vinculo: "proprio", empresa: null, telefone: "5511999990004", turno: "Diurno 12x36", dias_semana: [0, 1, 2, 3, 4, 5, 6], hora_inicio: "06:00", hora_fim: "18:00", user_id: U.porteiro, ativo: true, observacoes: null, criado_em: emDias(-90) },
+    { id: K.zelador, condominio_id: C, nome: "Antônio Ferreira", funcao: "zelador", vinculo: "proprio", empresa: null, telefone: "5511999990007", turno: "Comercial", dias_semana: [1, 2, 3, 4, 5, 6], hora_inicio: "07:00", hora_fim: "16:00", user_id: U.zelador, ativo: true, observacoes: "Curso de NR-10 e NR-35.", criado_em: emDias(-90) },
+    { id: K.faxineira, condominio_id: C, nome: "Maria das Graças", funcao: "faxineiro", vinculo: "proprio", empresa: null, telefone: "5511988880001", turno: "Manhã e tarde", dias_semana: [1, 2, 3, 4, 5], hora_inicio: "07:00", hora_fim: "16:00", user_id: null, ativo: true, observacoes: null, criado_em: emDias(-90) },
+    { id: K.jardineiro, condominio_id: C, nome: "Paulo Verde", funcao: "jardineiro", vinculo: "terceirizado", empresa: "Jardins & Cia", telefone: "5511988880002", turno: "Seg, qua e sex", dias_semana: [1, 3, 5], hora_inicio: "07:00", hora_fim: "12:00", user_id: null, ativo: true, observacoes: null, criado_em: emDias(-60) },
+    { id: K.vigia, condominio_id: C, nome: "Ronaldo Dias", funcao: "vigia", vinculo: "terceirizado", empresa: "Segurança Alfa", telefone: "5511988880003", turno: "Noturno 12x36", dias_semana: [0, 1, 2, 3, 4, 5, 6], hora_inicio: "18:00", hora_fim: "06:00", user_id: null, ativo: true, observacoes: null, criado_em: emDias(-60) },
+  ];
+  const funcaoParaColab = { porteiro: K.porteiro, zelador: K.zelador, faxineiro: K.faxineira, jardineiro: K.jardineiro, vigia: K.vigia, manutencao: K.zelador, piscineiro: K.zelador };
+  const rotinas = MODELOS_ROTINA.map(({ funcao, ...m }) => ({
+    id: uid(), condominio_id: C, descricao: null, dias_semana: [1, 2, 3, 4, 5], dia_mes: null, exige_foto: false, ativa: true,
+    inicio: somarDias(hojeD, -40), criado_em: emDias(-40), ...m, colaborador_id: funcaoParaColab[funcao] || null,
+  }));
+  const tarefas = [
+    { id: uid(), condominio_id: C, titulo: "Trocar lâmpada do corredor do 2º andar (bloco A)", descricao: "Aberto pelo morador do 202 em Ocorrências.", local: "Bloco A, 2º andar", colaborador_id: K.zelador, data: hojeD, horario: "09:00", prioridade: "alta", checklist: [], exige_foto: true, ocorrencia_id: null, criado_por: U.sindico, criado_em: emDias(-1) },
+    { id: uid(), condominio_id: C, titulo: "Repintar faixas das vagas G1", descricao: "Tinta amarela no depósito.", local: "Garagem G1", colaborador_id: K.zelador, data: somarDias(hojeD, 2), horario: "14:00", prioridade: "normal", checklist: ["Isolar a área", "Pintar", "Avisar a portaria"], exige_foto: false, ocorrencia_id: null, criado_por: U.sindico, criado_em: emDias(-1) },
+    { id: uid(), condominio_id: C, titulo: "Desentupir ralo da churrasqueira", descricao: null, local: "Churrasqueira", colaborador_id: K.faxineira, data: somarDias(hojeD, -2), horario: "10:00", prioridade: "normal", checklist: [], exige_foto: false, ocorrencia_id: null, criado_por: U.sindico, criado_em: emDias(-3) },
+  ];
+  // Histórico dos últimos 31 dias: quase tudo feito, algumas falhas (para o painel de desempenho).
+  let semente = 7;
+  const sorte = () => ((semente = (semente * 9301 + 49297) % 233280) / 233280);
+  const tarefa_execucoes = [];
+  const horaAgora = new Date().getHours() * 60 + new Date().getMinutes();
+  for (let k = 31; k >= 0; k--) {
+    const d = somarDias(hojeD, -k);
+    for (const r of rotinas.filter((x) => ocorreEm(x, d))) {
+      const [hh, mm] = (r.horario || "08:00").split(":").map(Number);
+      if (k === 0 && hh * 60 + mm + (r.duracao_min || 0) > horaAgora) continue; // hoje: só o que já passou
+      const x = sorte();
+      if (x > 0.93 || (k === 0 && r.titulo.startsWith("Limpeza do hall"))) continue; // ninguém registrou
+      const quando = new Date(`${d}T00:00:00`); quando.setHours(hh, mm + (r.duracao_min || 20));
+      const naoFeita = x > 0.88;
+      tarefa_execucoes.push({
+        id: uid(), condominio_id: C, rotina_id: r.id, tarefa_id: null, data: d, status: naoFeita ? "nao_feita" : "feita",
+        colaborador_id: r.colaborador_id, feito_por: r.colaborador_id === K.porteiro ? U.porteiro : r.colaborador_id === K.zelador ? U.zelador : U.sindico,
+        feito_em: quando.toISOString(), observacao: naoFeita ? "Faltou material; reposição pedida à síndica." : null, foto_url: r.exige_foto && !naoFeita ? "demo-trabalho-1.svg" : null,
+        checklist: (r.checklist || []).map((item) => ({ item, ok: !naoFeita })), criado_em: quando.toISOString(),
+      });
+    }
+  }
+  tarefa_execucoes.push({ id: uid(), condominio_id: C, rotina_id: null, tarefa_id: tarefas[2].id, data: tarefas[2].data, status: "feita", colaborador_id: K.faxineira, feito_por: U.sindico, feito_em: emDias(-2, 11), observacao: "Resolvido com sonda.", foto_url: null, checklist: [], criado_em: emDias(-2, 11) });
+
+  // ---- Administradora com carteira de condomínios ----
+  const ADM = uid();
+  const parque = outros.find((o) => o.nome === "Parque das Águas").id;
+  const vila = outros.find((o) => o.nome === "Condomínio Vila Verde").id;
+  const administradoras = [{ id: ADM, nome: "Lima & Cia Administradora", cnpj: "45.678.901/0001-23", email: "contato@limaecia.com.br", telefone: "1133334444", codigo: "LIMA2026", criado_em: emDias(-200) }];
+  const administradora_membros = [{ id: uid(), administradora_id: ADM, user_id: U.adm, papel: "dono", criado_em: emDias(-200) }];
+  const carteira = [C, parque, vila];
+  const doc = (condominio_id, titulo, categoria, validadeDias, publico = false, observacoes = null) => ({
+    id: uid(), condominio_id, titulo, categoria, arquivo_url: null, validade: validadeDias == null ? null : somarDias(hojeD, validadeDias), publico, observacoes, criado_por: U.sindico, criado_em: emDias(-30),
+  });
+  const documentos = [
+    doc(C, "AVCB — Auto de Vistoria do Corpo de Bombeiros", "avcb", 45, false, "Agendar vistoria com 30 dias de antecedência."),
+    doc(C, "Apólice de seguro predial", "seguro", 210, false, "Corretora Porto Seguro · apólice 123.456"),
+    doc(C, "Contrato de manutenção dos elevadores", "contrato", 300),
+    doc(C, "Laudo do SPDA (para-raios)", "laudo", -12, false, "Vencido: pedir novo laudo com ART."),
+    doc(C, "Convenção do condomínio", "convencao", null, true),
+    doc(C, "Regimento interno", "regimento", null, true),
+    doc(C, "Ata da última AGO", "ata", null, true),
+    doc(parque, "AVCB", "avcb", 20),
+    doc(parque, "Seguro predial", "seguro", 150),
+    doc(vila, "Seguro predial", "seguro", -5, false, "Renovação em negociação."),
+    doc(vila, "Laudo de inspeção predial", "laudo", 400),
+  ];
+
   return {
     usuarios,
     sessao: null,
     t: {
       condominios: [
-        { id: C, nome: "Residencial Jardim das Flores", endereco: "Rua das Palmeiras, 120 — São Paulo/SP", codigo_convite: "FLORES24", criado_em: mes(-4, 3) },
-        ...outros.map((o) => ({ id: o.id, nome: o.nome, endereco: o.endereco, codigo_convite: o.codigo, criado_em: o.desde ? mes(o.desde, 5) : emDias(-10) })),
+        { id: C, nome: "Residencial Jardim das Flores", endereco: "Rua das Palmeiras, 120 — São Paulo/SP", codigo_convite: "FLORES24", administradora_id: ADM, criado_em: mes(-4, 3) },
+        ...outros.map((o) => ({ id: o.id, nome: o.nome, endereco: o.endereco, codigo_convite: o.codigo, administradora_id: carteira.includes(o.id) ? ADM : null, criado_em: o.desde ? mes(o.desde, 5) : emDias(-10) })),
       ],
       planos: [
         { id: "essencial", nome: "Essencial", descricao: "Para condomínios pequenos se organizarem: agenda, chat, comunicados, ocorrências e prestadores.", preco_mensal: 149, limite_unidades: 60, limite_cameras: 0, limite_whatsapp_mes: 0, destaque: false, ativo: true, ordem: 1 },
@@ -128,7 +202,16 @@ function semear() {
         m(U.moradora2, "morador", "B", "304"),
         m(U.porteiro, "porteiro", null, "Portaria"),
         m(pendente, "inquilino", "B", "101", "pendente"),
+        m(U.zelador, "funcionario", null, "Zeladoria"),
+        ...carteira.map((c) => ({ id: uid(), condominio_id: c, user_id: U.adm, papel: "administradora", bloco: null, unidade: null, status: "ativo", via_administradora: true, criado_em: emDias(-100) })),
       ],
+      colaboradores,
+      rotinas,
+      tarefas,
+      tarefa_execucoes,
+      administradoras,
+      administradora_membros,
+      documentos,
       comunicados: [
         { id: uid(), condominio_id: C, autor_id: U.sindico, titulo: "Assembleia Geral Ordinária", corpo: "Convocamos todos os condôminos para a AGO no dia 15, às 19h30, no salão de festas. Pauta: prestação de contas, previsão orçamentária e eleição do conselho.", fixado: true, criado_em: emDias(-2, 10) },
         { id: uid(), condominio_id: C, autor_id: U.sindico, titulo: "Limpeza da caixa d'água", corpo: "Na próxima terça, das 8h às 14h, o abastecimento de água será interrompido para a limpeza semestral das caixas d'água. Reservem água.", fixado: false, criado_em: emDias(-1, 9) },
@@ -147,6 +230,8 @@ function semear() {
       servicos: [
         ...servicosRecorrentes,
         { id: uid(), condominio_id: C, area_id: null, serie_id: null, titulo: "Manutenção preventiva dos elevadores", tipo: "manutencao", inicio: emDias(2, 9), fim: emDias(2, 12), recorrencia: "mensal", responsavel: "Elevadores Atlas", bloqueia_area: false, status: "agendado", criado_por: U.sindico, criado_em: agora() },
+        { id: uid(), condominio_id: parque, area_id: null, serie_id: null, titulo: "Limpeza da caixa d'água", tipo: "limpeza", inicio: emDias(3, 8), fim: emDias(3, 14), recorrencia: "semestral", responsavel: "Hidro Clean", bloqueia_area: false, status: "agendado", criado_por: U.adm, criado_em: agora() },
+        { id: uid(), condominio_id: vila, area_id: null, serie_id: null, titulo: "Manutenção do portão da garagem", tipo: "manutencao", inicio: emDias(5, 10), fim: emDias(5, 12), recorrencia: "trimestral", responsavel: "Portões Já", bloqueia_area: false, status: "agendado", criado_por: U.adm, criado_em: agora() },
         { id: uid(), condominio_id: C, area_id: A.salao, serie_id: null, titulo: "Dedetização das áreas comuns", tipo: "dedetizacao", inicio: emDias(9, 8), fim: emDias(9, 12), recorrencia: "nenhuma", responsavel: "DedetizaJá", bloqueia_area: true, status: "agendado", criado_por: U.sindico, criado_em: agora() },
       ],
       conversas: [
@@ -268,6 +353,18 @@ export function criarBackendDemo() {
       l.user_id = eu();
     }
     if (tabela === "ocorrencias") l.atualizado_em = agora();
+    if (tabela === "tarefa_execucoes") {
+      const o = l.rotina_id ? tab("rotinas").find((x) => x.id === l.rotina_id) : tab("tarefas").find((x) => x.id === l.tarefa_id);
+      if (!o || o.condominio_id !== l.condominio_id) erro("Tarefa inválida.");
+      if (l.data > dataISO(new Date())) erro("Não dá para registrar uma tarefa de um dia que ainda não chegou.");
+      if (l.status === "feita" && o.exige_foto && !l.foto_url) erro("Esta tarefa exige uma foto para ser concluída.");
+      if (l.status === "nao_feita" && !(l.observacao || "").trim()) erro("Explique por que a tarefa não foi feita.");
+      if (tab("tarefa_execucoes").some((e) => (l.rotina_id ? e.rotina_id === l.rotina_id && e.data === l.data : e.tarefa_id === l.tarefa_id)))
+        erro("Essa tarefa já foi registrada por outra pessoa. Atualize a tela.");
+      if (!membroAtivo(l.condominio_id) || !["sindico", "subsindico", "administradora", "porteiro", "funcionario"].includes(membroAtivo(l.condominio_id).papel)) erro("Você não tem permissão para isso.");
+      l.feito_por = eu();
+      l.feito_em = agora();
+    }
     if (tabela === "cameras") {
       const lim = plano(l.condominio_id)?.limite_cameras;
       if (lim === 0) erro("O plano atual não inclui câmeras. Faça upgrade para o Profissional.");
@@ -285,7 +382,35 @@ export function criarBackendDemo() {
     avaliacoes: () => ({ user_id: eu() }),
     ocorrencias: () => ({ user_id: eu(), status: "aberta", categoria: "outro" }),
     prestador_horarios: () => ({ status: "livre" }),
+    tarefas: () => ({ criado_por: eu(), prioridade: "normal", checklist: [], exige_foto: false }),
+    documentos: () => ({ criado_por: eu(), publico: false }),
+    colaboradores: () => ({ ativo: true, vinculo: "proprio", dias_semana: [1, 2, 3, 4, 5] }),
+    rotinas: () => ({ ativa: true, checklist: [], exige_foto: false, frequencia: "diaria", dias_semana: [1, 2, 3, 4, 5], inicio: dataISO(new Date()) }),
+    tarefa_execucoes: () => ({ status: "feita", checklist: [] }),
   };
+
+  // Equipe da administradora vira gestão de cada condomínio da carteira.
+  function sincronizarAdm(c) {
+    const condo = tab("condominios").find((x) => x.id === c);
+    const equipe = tab("administradora_membros").filter((m) => condo?.administradora_id && m.administradora_id === condo.administradora_id).map((m) => m.user_id);
+    db.t.membros = tab("membros").filter((m) => !(m.condominio_id === c && m.via_administradora && !equipe.includes(m.user_id)));
+    for (const u of equipe)
+      if (!tab("membros").some((m) => m.condominio_id === c && m.user_id === u))
+        tab("membros").push({ id: uid(), condominio_id: c, user_id: u, papel: "administradora", bloco: null, unidade: null, status: "ativo", via_administradora: true, criado_em: agora() });
+  }
+  const sincronizarCarteira = (a) => tab("condominios").filter((c) => c.administradora_id === a).forEach((c) => sincronizarAdm(c.id));
+  const papelAdm = (a) => tab("administradora_membros").find((m) => m.administradora_id === a && m.user_id === eu())?.papel;
+  const hojeISO = () => dataISO(new Date());
+  function tarefasAtrasadas(c, dias = 7) {
+    let n = 0;
+    for (let k = 1; k <= dias; k++) {
+      const d = somarDias(hojeISO(), -k);
+      for (const r of tab("rotinas").filter((x) => x.condominio_id === c && ocorreEm(x, d)))
+        if (!tab("tarefa_execucoes").some((e) => e.rotina_id === r.id && e.data === d)) n++;
+    }
+    n += tab("tarefas").filter((t) => t.condominio_id === c && t.data < hojeISO() && !tab("tarefa_execucoes").some((e) => e.tarefa_id === t.id)).length;
+    return n;
+  }
 
   const assinatura = (c) => tab("assinaturas").find((a) => a.condominio_id === c);
   const plano = (c) => tab("planos").find((p) => p.id === assinatura(c)?.plano_id);
@@ -412,6 +537,87 @@ export function criarBackendDemo() {
       if (!h || h.status !== "livre" || new Date(h.inicio) < new Date()) erro("Esse horário não está mais disponível.");
       Object.assign(h, { status: "solicitado", solicitado_por: eu(), condominio_id: p_condominio, observacao: p_obs });
     },
+    criar_administradora({ p_nome, p_cnpj, p_telefone }) {
+      if (!p_nome?.trim()) erro("Informe o nome da administradora.");
+      const id = uid();
+      tab("administradoras").push({ id, nome: p_nome.trim(), cnpj: p_cnpj || null, telefone: p_telefone || null, email: tab("perfis_privados").find((p) => p.id === eu())?.email, codigo: Math.random().toString(36).slice(2, 10).toUpperCase(), criado_em: agora() });
+      tab("administradora_membros").push({ id: uid(), administradora_id: id, user_id: eu(), papel: "dono", criado_em: agora() });
+      return id;
+    },
+    administradora_adicionar({ p_adm, p_email, p_papel }) {
+      const meu = papelAdm(p_adm);
+      if (!meu || meu === "assistente") erro("Só o dono ou um gerente adiciona pessoas.");
+      if (p_papel !== "assistente" && meu !== "dono") erro("Só o dono define gerentes e donos.");
+      const u = tab("perfis_privados").find((x) => x.email === (p_email || "").trim().toLowerCase());
+      if (!u) erro("Essa pessoa precisa criar uma conta no app primeiro.");
+      if (u.id === eu()) erro("Você já faz parte da equipe.");
+      const ex = tab("administradora_membros").find((m) => m.administradora_id === p_adm && m.user_id === u.id);
+      if (ex) ex.papel = p_papel;
+      else tab("administradora_membros").push({ id: uid(), administradora_id: p_adm, user_id: u.id, papel: p_papel, criado_em: agora() });
+      sincronizarCarteira(p_adm);
+    },
+    vincular_administradora({ p_condominio, p_codigo }) {
+      const m = membroAtivo(p_condominio);
+      if (!m || !["sindico", "subsindico"].includes(m.papel)) erro("Só o síndico ou subsíndico vincula a administradora.");
+      const a = tab("administradoras").find((x) => x.codigo === (p_codigo || "").trim().toUpperCase());
+      if (!a) erro("Código da administradora inválido.");
+      tab("condominios").find((c) => c.id === p_condominio).administradora_id = a.id;
+      sincronizarAdm(p_condominio);
+      return a.nome;
+    },
+    desvincular_administradora({ p_condominio }) {
+      const c = tab("condominios").find((x) => x.id === p_condominio);
+      if (!c?.administradora_id) return;
+      const m = membroAtivo(p_condominio);
+      if (!(m && ["sindico", "subsindico"].includes(m.papel) && !m.via_administradora) && !["dono", "gerente"].includes(papelAdm(c.administradora_id)))
+        erro("Só o síndico ou o dono/gerente da administradora pode desfazer o vínculo.");
+      c.administradora_id = null;
+      sincronizarAdm(p_condominio);
+    },
+    criar_condominio_administradora({ p_adm, p_nome, p_endereco }) {
+      if (!["dono", "gerente"].includes(papelAdm(p_adm))) erro("Só o dono ou um gerente cadastra condomínios.");
+      if (!p_nome?.trim()) erro("Informe o nome do condomínio.");
+      const id = uid();
+      const a = tab("administradoras").find((x) => x.id === p_adm);
+      tab("condominios").push({ id, nome: p_nome.trim(), endereco: p_endereco, codigo_convite: Math.random().toString(36).slice(2, 10).toUpperCase(), administradora_id: p_adm, criado_em: agora() });
+      tab("conversas").push({ id: uid(), condominio_id: id, tipo: "geral", titulo: "Geral do condomínio", criado_por: eu(), criado_em: agora() });
+      tab("assinaturas").push({ condominio_id: id, plano_id: "profissional", status: "teste", teste_ate: emDias(14), valor_mensal: 299, ciclo: "mensal", dia_vencimento: 10,
+        responsavel_nome: a.nome, responsavel_email: a.email, origem: "administradora", criado_em: agora(), atualizado_em: agora() });
+      sincronizarAdm(id);
+      return id;
+    },
+    painel_administradora({ p_adm }) {
+      if (!papelAdm(p_adm)) erro("Sem acesso a esta administradora.");
+      const hoje = hojeISO(); const em60 = somarDias(hoje, 60);
+      const em7 = new Date(Date.now() + 7 * 864e5).toISOString();
+      return tab("condominios").filter((c) => c.administradora_id === p_adm).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map((c) => {
+        const de = (t) => tab(t).filter((x) => x.condominio_id === c.id);
+        const a = assinatura(c.id);
+        const sind = de("membros").find((m) => m.papel === "sindico" && m.status === "ativo");
+        return {
+          id: c.id, nome: c.nome, endereco: c.endereco, codigo_convite: c.codigo_convite, status: a?.status || "sem_assinatura", teste_ate: a?.teste_ate, plano_nome: plano(c.id)?.nome,
+          liberado: liberada(c.id), unidades: unidadesEmUso(c.id), sindico: sind ? tab("perfis").find((p) => p.id === sind.user_id)?.nome : null,
+          cadastros_pendentes: de("membros").filter((m) => m.status === "pendente").length,
+          reservas_pendentes: de("reservas").filter((r) => r.status === "pendente" && r.inicio > agora()).length,
+          ocorrencias_abertas: de("ocorrencias").filter((o) => o.status !== "resolvida").length,
+          tarefas_atrasadas: tarefasAtrasadas(c.id),
+          docs_vencidos: de("documentos").filter((d) => d.validade && d.validade < hoje).length,
+          docs_vencendo: de("documentos").filter((d) => d.validade && d.validade >= hoje && d.validade <= em60).length,
+          servicos_7d: de("servicos").filter((x) => x.status === "agendado" && x.inicio >= agora() && x.inicio <= em7).length,
+        };
+      });
+    },
+    comunicado_em_massa({ p_adm, p_condominios, p_titulo, p_corpo }) {
+      if (!papelAdm(p_adm)) erro("Sem acesso a esta administradora.");
+      if (!p_titulo?.trim() || !p_corpo?.trim()) erro("Preencha título e texto.");
+      const ids = [];
+      for (const c of tab("condominios").filter((x) => x.administradora_id === p_adm && p_condominios.includes(x.id) && liberada(x.id))) {
+        const id = uid();
+        tab("comunicados").push({ id, condominio_id: c.id, autor_id: eu(), titulo: p_titulo.trim(), corpo: p_corpo, fixado: false, criado_em: agora() });
+        ids.push(id);
+      }
+      return ids;
+    },
     cancelar_solicitacao({ p_horario }) {
       const h = tab("prestador_horarios").find((x) => x.id === p_horario && x.solicitado_por === eu());
       if (h) Object.assign(h, { status: "livre", solicitado_por: null, condominio_id: null, observacao: null });
@@ -422,6 +628,8 @@ export function criarBackendDemo() {
     criar_grupo: "conversas", marcar_lida: "conversa_membros", solicitar_horario: "prestador_horarios",
     cancelar_solicitacao: "prestador_horarios", situacao_condominio: null, admin_criar_condominio: "assinaturas", admin_metricas: null,
     gerar_faturas: "faturas", atualizar_inadimplencia: "faturas", admin_adicionar: "admins_plataforma", solicitar_contato: "leads",
+    criar_administradora: "administradora_membros", administradora_adicionar: "membros", vincular_administradora: "membros",
+    desvincular_administradora: "membros", criar_condominio_administradora: "membros", painel_administradora: null, comunicado_em_massa: "comunicados",
   };
 
   return {
@@ -487,6 +695,11 @@ export function criarBackendDemo() {
     async listar(tabela, { where, order, limit } = {}) {
       await espera();
       let r = filtrar(tab(tabela), where).map((x) => ({ ...x }));
+      // Imita o RLS onde a tela depende dele.
+      const gestorDe = (c) => ["sindico", "subsindico", "administradora"].includes(membroAtivo(c)?.papel);
+      if (tabela === "documentos") r = r.filter((d) => d.publico || gestorDe(d.condominio_id));
+      if (["colaboradores", "rotinas", "tarefas", "tarefa_execucoes"].includes(tabela))
+        r = r.filter((x) => ["sindico", "subsindico", "administradora", "porteiro", "funcionario"].includes(membroAtivo(x.condominio_id)?.papel));
       if (order) {
         const [col, dir] = order;
         r.sort((a, b) => (a[col] > b[col] ? 1 : a[col] < b[col] ? -1 : 0) * (dir === "desc" ? -1 : 1));
@@ -524,7 +737,16 @@ export function criarBackendDemo() {
     },
     async remover(tabela, id, chave = "id") {
       await espera();
+      const alvo = tab(tabela).find((x) => x[chave] === id);
+      if (tabela === "administradora_membros" && alvo) {
+        const meu = papelAdm(alvo.administradora_id);
+        if (!((meu === "dono" && alvo.user_id !== eu()) || (alvo.user_id === eu() && alvo.papel !== "dono"))) erro("Você não tem permissão para isso.");
+      }
       db.t[tabela] = tab(tabela).filter((x) => x[chave] !== id);
+      if (alvo && tabela === "rotinas") db.t.tarefa_execucoes = tab("tarefa_execucoes").filter((e) => e.rotina_id !== alvo.id);
+      if (alvo && tabela === "tarefas") db.t.tarefa_execucoes = tab("tarefa_execucoes").filter((e) => e.tarefa_id !== alvo.id);
+      if (alvo && tabela === "colaboradores") for (const t of ["rotinas", "tarefas"]) for (const x of tab(t)) if (x.colaborador_id === alvo.id) x.colaborador_id = null;
+      if (alvo && tabela === "administradora_membros") { sincronizarCarteira(alvo.administradora_id); salvar("membros"); }
       salvar(tabela);
     },
     async rpc(nome, args) {
@@ -534,8 +756,10 @@ export function criarBackendDemo() {
       return r;
     },
     async enviarArquivo(arquivo) {
-      // No demo a imagem vira data URL (fica no navegador). Reduz para caber.
-      return await reduzirImagem(arquivo, 900);
+      // No demo o arquivo vira data URL (fica no navegador). Imagens são reduzidas para caber.
+      if (arquivo.type?.startsWith("image/")) return await reduzirImagem(arquivo, 900);
+      if (arquivo.size > 1.5e6) erro("No modo demonstração, use arquivos de até 1,5 MB.");
+      return await new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = falha; r.readAsDataURL(arquivo); });
     },
     ouvir(tabela, _c, cb) {
       const o = { tabela, cb };

@@ -1,9 +1,11 @@
 import React, { useState } from "react";
-import { AlertTriangle, Plus } from "lucide-react";
+import { AlertTriangle, ClipboardList, Plus } from "lucide-react";
 import { backend } from "../lib/backend.js";
 import { useApp } from "../lib/contexto.js";
 import { useLista } from "../lib/hooks.js";
 import { CATEGORIAS_OCORRENCIA, fmtDataHora, fmtRelativo, STATUS_OCORRENCIA } from "../lib/util.js";
+import { EditarTarefa } from "./EquipeTarefas.jsx";
+import { dataISO } from "../lib/util.js";
 import { Abas, Botao, Cabecalho, Campo, Carregando, Modal, Selo, Vazio, useAcao } from "../components/ui.jsx";
 
 const COR = { aberta: "vermelho", em_andamento: "amarelo", resolvida: "verde" };
@@ -75,7 +77,9 @@ function NovaOcorrencia({ aoFechar, aoSalvar }) {
 }
 
 function DetalheOcorrencia({ o, aoFechar, aoSalvar }) {
-  const { ehGestor, nome } = useApp();
+  const { ehGestor, nome, condo } = useApp();
+  const [colaboradores] = useLista("colaboradores", { where: [["condominio_id", "eq", condo.id]] }, { desligado: !ehGestor });
+  const [tarefa, setTarefa] = useState(false);
   const [status, setStatus] = useState(o.status);
   const [resposta, setResposta] = useState(o.resposta || "");
   const [rodar, ocupado] = useAcao();
@@ -84,7 +88,10 @@ function DetalheOcorrencia({ o, aoFechar, aoSalvar }) {
     if (ok) { aoSalvar(); aoFechar(); }
   };
   return (
-    <Modal titulo={o.titulo} aberto aoFechar={aoFechar} rodape={ehGestor && <Botao carregando={ocupado} onClick={salvar}>Salvar resposta</Botao>}>
+    <Modal titulo={o.titulo} aberto aoFechar={aoFechar} rodape={ehGestor && <>
+      <Botao variante="secundario" icone={ClipboardList} onClick={() => setTarefa(true)}>Criar tarefa para a equipe</Botao>
+      <Botao carregando={ocupado} onClick={salvar}>Salvar resposta</Botao>
+    </>}>
       <dl className="detalhes">
         <dt>Categoria</dt><dd>{CATEGORIAS_OCORRENCIA[o.categoria] || o.categoria}</dd>
         <dt>Aberta por</dt><dd>{nome(o.user_id)} em {fmtDataHora(o.criado_em)}</dd>
@@ -98,6 +105,11 @@ function DetalheOcorrencia({ o, aoFechar, aoSalvar }) {
           <Campo rotulo="Resposta ao morador"><textarea rows={3} value={resposta} onChange={(e) => setResposta(e.target.value)} /></Campo>
         </>
       ) : o.resposta ? <p className="resposta"><strong>Resposta da gestão:</strong> {o.resposta}</p> : <p className="sub">Aguardando resposta da gestão.</p>}
+      {tarefa && (
+        <EditarTarefa colaboradores={colaboradores} aoFechar={() => setTarefa(false)}
+          aoSalvar={() => { if (status === "aberta") setStatus("em_andamento"); }}
+          t={{ titulo: o.titulo, descricao: o.descricao || "", data: dataISO(new Date()), prioridade: "alta", ocorrencia_id: o.id }} />
+      )}
     </Modal>
   );
 }

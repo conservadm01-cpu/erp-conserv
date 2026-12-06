@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Home, Megaphone, CalendarDays, MessageCircle, Video, Wrench, AlertTriangle, Settings, User,
-  Menu, LogOut, Building2, Briefcase, FlaskConical, Shield, Lock, Hourglass,
+  Menu, LogOut, Building2, Briefcase, FlaskConical, Shield, Lock, Hourglass, ClipboardList, FileText, BriefcaseBusiness,
 } from "lucide-react";
 import { backend } from "./lib/backend.js";
 import { armazenamento } from "./lib/armazenamento.js";
@@ -22,6 +22,9 @@ import Gestao, { Assinatura as AssinaturaInline } from "./pages/Gestao.jsx";
 import Perfil from "./pages/Perfil.jsx";
 import PaginaPlanos from "./pages/Planos.jsx";
 import AdminLayout from "./pages/admin/AdminLayout.jsx";
+import EquipeTarefas from "./pages/EquipeTarefas.jsx";
+import Documentos from "./pages/Documentos.jsx";
+import PortalAdministradora from "./pages/adm/PortalAdministradora.jsx";
 
 // Navegação simples por hash (#/agenda), para o botão "voltar" funcionar.
 function useRota(padrao) {
@@ -91,6 +94,8 @@ function AreaLogada({ usuario }) {
   const [condominios, setCondominios] = useState([]);
   const [condoId, setCondoId] = useState(() => armazenamento.getItem("condo-atual"));
   const [papelAdmin, setPapelAdmin] = useState(null);
+  const [vinculosAdm, setVinculosAdm] = useState([]);
+  const [administradoras, setAdministradoras] = useState([]);
   const [hash, setHash] = useState(window.location.hash);
   useEffect(() => {
     const f = () => setHash(window.location.hash);
@@ -99,13 +104,16 @@ function AreaLogada({ usuario }) {
   }, []);
 
   const carregarConta = useCallback(async () => {
-    const [p, pv, v, adm] = await Promise.all([
+    const [p, pv, v, adm, va] = await Promise.all([
       backend.listar("perfis", { where: [["id", "eq", usuario.id]] }),
       backend.listar("perfis_privados", { where: [["id", "eq", usuario.id]] }),
       backend.listar("membros", { where: [["user_id", "eq", usuario.id]] }),
       backend.listar("admins_plataforma", { where: [["user_id", "eq", usuario.id]] }).catch(() => []),
+      backend.listar("administradora_membros", { where: [["user_id", "eq", usuario.id]] }).catch(() => []),
     ]);
     setPapelAdmin(adm[0]?.papel || null);
+    setVinculosAdm(va);
+    setAdministradoras(va.length ? await backend.listar("administradoras", { where: [["id", "in", va.map((x) => x.administradora_id)]], order: ["nome"] }) : []);
     const cs = v.length ? await backend.listar("condominios", { where: [["id", "in", v.map((x) => x.condominio_id)]] }) : [];
     setPerfil(p[0] || { id: usuario.id, nome: usuario.email, tipo: "pessoa" });
     setPrivados(pv[0] || {});
@@ -129,8 +137,28 @@ function AreaLogada({ usuario }) {
 
   const ativos = vinculos.filter((v) => v.status === "ativo");
   const vinculo = ativos.find((v) => v.condominio_id === condoId) || ativos[0];
+  const trocarCondo = (id) => {
+    armazenamento.setItem("condo-atual", id);
+    setCondoId(id);
+  };
   // Equipe da plataforma: painel de administração (clientes, vendas, financeiro).
-  if (papelAdmin && (hash.startsWith("#/admin") || !vinculo)) {
+  if (papelAdmin && hash.startsWith("#/admin")) {
+    return <AdminLayout usuario={usuario} perfil={perfil} papel={papelAdmin} temCondominio={!!vinculo} />;
+  }
+  // Administradora de condomínios: portal da carteira.
+  // Quem é de administradora começa no portal (hash vazio = acabou de entrar).
+  const noPortal = hash === "#/adm" || hash.startsWith("#/adm/") || hash.replace(/^#\/?/, "") === "";
+  if (vinculosAdm.length && administradoras.length && (noPortal || !vinculo)) {
+    const abrirCondominio = (id, rota = "inicio") => {
+      trocarCondo(id);
+      window.location.hash = `/${rota}`;
+    };
+    return (
+      <PortalAdministradora key={vinculosAdm.map((x) => x.id).join()} {...{ usuario, perfil, vinculosAdm, administradoras, abrirCondominio, papelAdmin }}
+        temCondominio={!!vinculo} recarregarConta={carregarConta} />
+    );
+  }
+  if (papelAdmin && !vinculo) {
     return <AdminLayout usuario={usuario} perfil={perfil} papel={papelAdmin} temCondominio={!!vinculo} />;
   }
   if (!vinculo) {
@@ -139,20 +167,17 @@ function AreaLogada({ usuario }) {
     );
   }
   const condo = condominios.find((c) => c.id === vinculo.condominio_id);
-  const trocarCondo = (id) => {
-    armazenamento.setItem("condo-atual", id);
-    setCondoId(id);
-  };
 
   return (
     <Condominio
       key={condo.id}
       {...{ usuario, perfil, privados, vinculo, condo, condominios, ativos, trocarCondo, carregarConta, papelAdmin }}
+      temPortal={vinculosAdm.length > 0}
     />
   );
 }
 
-function Condominio({ usuario, perfil, privados, vinculo, condo, condominios, ativos, trocarCondo, carregarConta, papelAdmin }) {
+function Condominio({ usuario, perfil, privados, vinculo, condo, condominios, ativos, trocarCondo, carregarConta, papelAdmin, temPortal }) {
   const [membros, setMembros] = useState([]);
   const [plano, setPlano] = useState(null);
   const [pessoas, setPessoas] = useState({});
@@ -202,11 +227,14 @@ function Condominio({ usuario, perfil, privados, vinculo, condo, condominios, at
     ...(plano?.limite_cameras !== 0 ? [["cameras", "Câmeras", Video]] : []),
     ["prestadores", "Prestadores", Briefcase],
     ["ocorrencias", "Ocorrências", AlertTriangle],
+    ...(ehEquipe ? [["tarefas", ehGestor ? "Equipe e tarefas" : "Minhas tarefas", ClipboardList]] : []),
+    ["documentos", "Documentos", FileText],
     ...(ehGestor ? [["gestao", "Gestão", Settings, membros.filter((m) => m.status === "pendente").length]] : []),
     ["perfil", "Meu perfil", User],
+    ...(temPortal ? [["adm", "Portal da administradora", BriefcaseBusiness]] : []),
     ...(papelAdmin ? [["admin", "Administração do app", Shield]] : []),
   ];
-  const paginas = { inicio: Inicio, comunicados: Comunicados, agenda: Agenda, chat: Chat, cameras: Cameras, prestadores: Prestadores, ocorrencias: Ocorrencias, gestao: ehGestor ? Gestao : Inicio, perfil: Perfil };
+  const paginas = { inicio: Inicio, comunicados: Comunicados, agenda: Agenda, chat: Chat, cameras: Cameras, prestadores: Prestadores, ocorrencias: Ocorrencias, gestao: ehGestor ? Gestao : Inicio, perfil: Perfil, tarefas: ehEquipe ? EquipeTarefas : Inicio, documentos: Documentos };
   const Pagina = paginas[rota] || Inicio;
   const navegar = (r) => {
     ir(r);

@@ -18,7 +18,7 @@ export default function Clientes({ dados, recarregar }) {
   const [novo, setNovo] = useState(false);
   const lista = dados.clientes
     .filter((c) => filtro === "todos" || c.status === filtro)
-    .filter((c) => `${c.nome} ${c.endereco || ""} ${c.assinatura?.responsavel_nome || ""}`.toLowerCase().includes(busca.toLowerCase()));
+    .filter((c) => `${c.nome} ${c.endereco || ""} ${c.assinatura?.responsavel_nome || ""} ${c.administradora?.nome || ""}`.toLowerCase().includes(busca.toLowerCase()));
   const atual = dados.clientes.find((c) => c.id === aberto);
 
   return (
@@ -39,7 +39,7 @@ export default function Clientes({ dados, recarregar }) {
                   const uso = c.metricas.unidades || 0;
                   return (
                     <tr key={c.id} onClick={() => setAberto(c.id)}>
-                      <td><strong>{c.nome}</strong><small className="sub">{c.assinatura?.responsavel_nome}</small></td>
+                      <td><strong>{c.nome}</strong><small className="sub">{c.assinatura?.responsavel_nome}</small>{c.administradora && <small className="sub"> · via {c.administradora.nome}</small>}</td>
                       <td>{c.plano?.nome || "—"}</td>
                       <td>
                         <SeloStatus status={c.status} />

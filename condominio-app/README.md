@@ -14,7 +14,10 @@ a partir do checklist de funções do **síndico**, dos **moradores** e da
 | **Chat interno** | Canal geral do condomínio, conversas diretas (morador ↔ síndico/portaria/vizinho) e grupos (conselho, bloco A…). Tempo real. **Integração com WhatsApp**: a mensagem chega no WhatsApp cadastrado e a resposta dada no WhatsApp volta para o chat do app. |
 | **Câmeras** | Mosaico 1×/2×/3×, tela cheia, HLS ao vivo, MJPEG, snapshot ou iframe do DVR. Portaria/gestão veem todas; moradores só as liberadas. |
 | **Prestadores** | Moradores indicam e avaliam profissionais (estrelas + comentário, selo "vizinho"). **Prestadores se cadastram**, publicam fotos dos trabalhos e **horários livres**; moradores pedem um horário e o prestador confirma ou recusa. |
-| **Ocorrências** | Morador registra problema com foto; gestão responde e muda o andamento. |
+| **Ocorrências** | Morador registra problema com foto; gestão responde, muda o andamento e pode **transformar em tarefa da equipe** com um clique. |
+| **Equipe e tarefas** | Cadastro dos **colaboradores** do condomínio (porteiros, zelador, limpeza, jardinagem, vigia; próprios ou terceirizados), com jornada, dias de trabalho e WhatsApp. **Rotinas** que se repetem (todo dia, dias da semana ou uma vez por mês) com horário, checklist e foto obrigatória opcional, mais **12 rotinas prontas** (limpeza do hall, lixo, ronda, hidrômetro, bombas, extintores, gerador, garagem, piscina, jardim…). **Agenda do dia** agrupada por colaborador, visão da **semana** e painel de **desempenho** (% de cumprimento, sem registro, não feitas com justificativa). O colaborador com login vê **Minhas tarefas** no celular e marca cada uma com checklist, foto e observação. Moradores não veem este módulo. |
+| **Documentos** | AVCB, seguro, contratos, laudos, convenção, regimento e atas, com **alerta de vencimento** (60 dias antes). A gestão escolhe quais os moradores podem ver. |
+| **Portal da administradora** | Para administradoras com vários condomínios: **carteira** com o que precisa de atenção em cada um (cadastros e reservas para aprovar, ocorrências abertas, tarefas da equipe sem registro, documentos vencidos, situação da assinatura), **agenda consolidada** de serviços, **comunicado em massa** (com WhatsApp opcional), **documentos e vencimentos** de toda a carteira e **equipe** (dono, gerente, assistente). A administradora cadastra condomínios novos ou o síndico vincula a dele com um código; quem é da equipe entra automaticamente como gestão em cada condomínio da carteira, e o síndico pode desfazer o vínculo quando quiser. |
 | **Gestão** | Aprovar/bloquear cadastros, mudar papéis, cadastrar espaços, código de convite com mensagem pronta para WhatsApp, histórico de envios WhatsApp, **plano e assinatura** do condomínio. |
 | **Administração do app (SaaS)** | Para você, dono do app, vender a vários condomínios: painel com MRR, clientes, faturas e inadimplência, funil de vendas (kanban), planos e preços, equipe (dono, vendas, suporte). Página pública de planos com formulário que cai direto no funil. |
 
@@ -35,8 +38,9 @@ npm run dev
 ```
 
 Na tela de login há botões para entrar como **Síndica**, **Morador**,
-**Portaria**, **Prestador**, **Sem condomínio** ou **Dono do app**
-(senha de todas: `demo1234`). A página pública de planos fica em
+**Portaria**, **Zelador** (vê "Minhas tarefas"), **Administradora** (abre o
+portal com 3 condomínios na carteira), **Prestador**, **Sem condomínio** ou
+**Dono do app** (senha de todas: `demo1234`). A página pública de planos fica em
 `#/planos` (link "Conheça os planos e preços" no login). Os envios de WhatsApp são simulados e aparecem em
 Gestão → Envios WhatsApp.
 
@@ -368,12 +372,56 @@ conta própria quem está chamando: um admin logado ou o `x-cron-token`.
 
 ---
 
+## 6.7 Equipe, tarefas e administradoras
+
+**Atualizando um banco que já existia:** rode
+`supabase/migracoes/2026-12-equipe-administradora.sql` no SQL Editor (pode
+rodar mais de uma vez). Quem instala do zero já recebe tudo pelo `schema.sql`.
+
+**Colaboradores e rotinas**
+
+1. Em *Equipe e tarefas → Colaboradores*, cadastre a equipe.
+2. Para o colaborador marcar as tarefas pelo celular, ele cria conta no app e
+   entra com o código de convite como **Portaria** ou **Funcionário(a)**. Depois
+   que você aprovar, ligue o login dele ao cadastro (campo *Login no app*).
+3. Em *Rotinas*, use **Usar rotinas prontas** ou crie as suas. Cada rotina
+   aparece sozinha na agenda dos dias certos; não é preciso criar uma por dia.
+4. Tarefa avulsa (ex.: trocar uma lâmpada): botão **Tarefa avulsa**, ou
+   **Criar tarefa para a equipe** dentro de uma ocorrência.
+
+Regras garantidas pelo banco: só a gestão cria e edita colaboradores, rotinas
+e tarefas; a equipe (gestão, portaria, funcionários) registra execuções;
+moradores não veem nada do módulo; não dá para registrar um dia que ainda não
+chegou; tarefa com foto obrigatória não fecha sem foto; "não feita" exige
+justificativa; cada rotina tem um único registro por dia.
+
+**Administradora**
+
+- A administradora cria a conta dela no app e escolhe **Sou administradora**
+  no primeiro acesso. Ela cai no **portal** (`#/adm`).
+- Condomínio novo: *Carteira → Cadastrar condomínio* (14 dias de teste
+  grátis, como no cadastro feito pelo síndico).
+- Condomínio que já usa o app: o síndico vai em *Gestão → Administradora* e
+  digita o código que a administradora vê em *Dados e código*. Só síndico ou
+  subsíndico vincula; síndico ou dono/gerente da administradora desvincula.
+- Quem está na equipe da administradora vira membro "Administradora" (gestão)
+  de cada condomínio da carteira, automaticamente: entra quando alguém é
+  adicionado ou um condomínio é vinculado, e sai quando é removido ou o vínculo
+  é desfeito. Isso é feito por gatilhos no banco.
+- A assinatura continua sendo **por condomínio** (cada um tem o seu plano). Para
+  vender à administradora com desconto de volume, ajuste o valor de cada
+  condomínio em *Administração do app → Clientes*. Lá aparece "via
+  *nome da administradora*" ao lado de cada condomínio da carteira.
+
+---
+
 ## 7. Estrutura
 
 ```
 condominio-app/
 ├── supabase/
 │   ├── schema.sql                     ← banco, regras de acesso, gatilhos
+│   ├── migracoes/                     ← atualizações para bancos já existentes
 │   └── functions/
 │       ├── whatsapp-notify/index.ts   ← envia avisos ao WhatsApp
 │       ├── whatsapp-webhook/index.ts  ← recebe respostas e status de leitura
@@ -386,10 +434,13 @@ condominio-app/
 │   │   ├── backend.js                 ← escolhe Supabase ou demonstração
 │   │   ├── supabaseBackend.js
 │   │   ├── demoBackend.js             ← dados de exemplo no navegador
+│   │   ├── rotinas.js                 ← regras das rotinas, modelos prontos
 │   │   ├── hooks.js, util.js, contexto.js
 │   ├── components/ui.jsx
 │   └── pages/                         ← Inicio, Agenda, Chat, Cameras, Prestadores,
-│       │                                 PainelPrestador, Ocorrencias, Gestao, Planos…
+│       │                                 PainelPrestador, Ocorrencias, Gestao, Planos,
+│       │                                 EquipeTarefas, Documentos…
+│       ├── adm/PortalAdministradora.jsx ← portal da administradora (carteira)
 │       └── admin/                     ← Painel, Clientes, Financeiro, Vendas,
 │                                         AdminPlanos, Equipe (dono do app)
 ├── docs/plano-de-vendas.md            ← estratégia comercial
@@ -402,10 +453,9 @@ condominio-app/
 
 Do checklist, ainda não implementado nesta primeira versão:
 
-- **Financeiro do condomínio**: boletos/PIX das taxas, inadimplência, prestação de contas mensal.
+- **Financeiro do condomínio**: boletos/PIX das taxas, inadimplência, contas a pagar, prestação de contas mensal (é a próxima peça para a administradora fazer tudo pelo app).
+- **Equipe**: ponto eletrônico, escala 12x36 com folgas automáticas, férias e controle de EPI.
 - **Assinatura recorrente no cartão** (débito automático mensal no Asaas) e outros gateways (Mercado Pago, Iugu, Stripe) usando o mesmo formato de `_shared/asaas.ts`.
-- **Documentos**: atas, convenção, regimento, AVCB, apólice de seguro, com
-  alerta de vencimento.
 - **Portaria**: visitantes pré-autorizados (QR Code), encomendas, livro de ocorrências.
 - **Assembleia virtual**: convocação, pauta, votação on-line e ata.
 - **Notificações push** no celular (além do WhatsApp).
