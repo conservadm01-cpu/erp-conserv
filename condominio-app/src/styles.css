@@ -862,3 +862,41 @@ fieldset.sem-borda { border: 0; padding: 0; margin: 0; }
 .pasta-grupo h2 small { font-weight: 400; }
 .pasta-arquivo-escolhido { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: #f2f4f7; border-radius: 8px; font-size: .9rem; }
 .pasta-arquivo-escolhido span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Dependentes (Meu perfil e Gestão) */
+.cartao.dependentes { margin-top: 16px; }
+.dep-lista { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.dep-lista li { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; padding: 12px; border: 1px solid var(--borda); border-radius: var(--raio); background: #fcfcfd; }
+.dep-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dep-selos { display: flex; flex-wrap: wrap; gap: 4px; }
+.dep-selos .selo { display: inline-flex; align-items: center; gap: 3px; }
+.dep-obs { display: flex; gap: 5px; align-items: flex-start; font-size: .85rem; color: #93370d; background: #fffaeb; padding: 6px 8px; border-radius: 8px; }
+.dep-obs svg { flex: none; margin-top: 2px; }
+.dep-acoes { display: flex; gap: 2px; }
+.dep-na-gestao { display: block; margin-top: 4px; color: var(--suave); max-width: 340px; line-height: 1.35; }
+/* Foto e reconhecimento facial */
+.foto-pessoa { border-radius: 50%; object-fit: cover; background: #eef2f1; flex: none; }
+.dep-titular { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px; margin-top: 12px; border-radius: var(--raio); background: #f0f9ff; border: 1px solid #bae6fd; }
+.campo-foto { display: flex; flex-direction: column; gap: 10px; }
+.campo-foto-linha { display: flex; gap: 14px; align-items: center; }
+.campo-foto-linha > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.campo-foto-linha label.btn { cursor: pointer; }
+.facial-opcao { align-items: flex-start; background: #f9fafb; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; }
+.facial-opcao > span { display: flex; flex-direction: column; gap: 4px; }
+.facial-opcao.desligado { opacity: .6; }
+@media (max-width: 560px) { .dep-titular { grid-template-columns: auto 1fr; } .dep-titular > .btn { grid-column: 1 / -1; } }
+/* Consulta de moradores (portaria) */
+.busca-grande { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 4px 14px; margin-bottom: 14px; box-shadow: var(--sombra); }
+.busca-grande input { border: 0; outline: 0; flex: 1; font-size: 1.05rem; padding: 10px 0; background: none; box-shadow: none; }
+.mor-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.mor-unidade h2 { margin: 0 0 10px; font-size: 1.05rem; }
+.mor-unidade ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.mor-unidade li { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding-top: 10px; border-top: 1px solid var(--borda); }
+.mor-unidade li:first-child { border-top: 0; padding-top: 0; }
+.fac-linha { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; margin-top: 10px; border-left: 5px solid var(--borda); }
+.fac-linha.pendente { border-left-color: #f5b400; }
+.fac-linha.cadastrado { border-left-color: #12b76a; }
+.fac-linha.remover { border-left-color: #d92d20; }
+.fac-x { font-size: 2rem; width: 64px; text-align: center; }
+@media (max-width: 560px) { .fac-linha { grid-template-columns: auto 1fr; } .fac-linha > .pasta-acoes, .fac-linha > .btn { grid-column: 1 / -1; } .mor-grade { grid-template-columns: 1fr; } }
+.facial-opcao input { flex: none; margin-top: 3px; width: 18px; height: 18px; }
+.facial-titulo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }

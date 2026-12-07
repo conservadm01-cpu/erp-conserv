@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { resumoDependente } from "../components/Dependentes.jsx";
 import { Briefcase, Check, Copy, Link2, Pencil, Plus, RefreshCw, Smartphone, Trash2, Unlink, UserX, X } from "lucide-react";
 import { backend } from "../lib/backend.js";
 import { useApp } from "../lib/contexto.js";
@@ -37,6 +38,7 @@ function Membros({ status }) {
   const { condo, membros, nome, usuario, recarregarMembros } = useApp();
   const ids = membros.map((m) => m.user_id);
   const [privados] = useLista("perfis_privados", { where: [["id", "in", ids]] }, { desligado: !ids.length });
+  const [deps] = useLista("dependentes", { where: [["condominio_id", "eq", condo.id]], order: ["criado_em", "asc"] });
   const [busca, setBusca] = useState("");
   const [editar, setEditar] = useState(null);
   const [rodar] = useAcao();
@@ -59,7 +61,14 @@ function Membros({ status }) {
                 const c = contato(m.user_id);
                 return (
                   <tr key={m.id}>
-                    <td><div className="pessoa-celula"><Avatar nome={nome(m.user_id)} tamanho={30} /> {nome(m.user_id)}</div></td>
+                    <td>
+                      <div className="pessoa-celula"><Avatar nome={nome(m.user_id)} tamanho={30} /> {nome(m.user_id)}</div>
+                      {deps.some((d) => d.user_id === m.user_id) && (
+                        <small className="dep-na-gestao" title="Dependentes cadastrados pelo morador">
+                          👪 {deps.filter((d) => d.user_id === m.user_id).map((d) => `${resumoDependente(d)}${d.observacoes ? " 📝" : ""}`).join(" · ")}
+                        </small>
+                      )}
+                    </td>
                     <td>{[m.bloco, m.unidade].filter(Boolean).join("-") || "—"}</td>
                     <td>{PAPEIS[m.papel]}</td>
                     <td><small>{c?.email}<br />{c?.whatsapp ? <>{fmtWhatsapp(c.whatsapp)} {c.whatsapp_optin ? <Selo cor="verde">WA</Selo> : <Selo>sem WA</Selo>}</> : "—"}</small></td>

@@ -5,6 +5,7 @@ import { useApp } from "../lib/contexto.js";
 import { fmtWhatsapp, normalizarWhatsapp, PAPEIS, validarSenha } from "../lib/util.js";
 import { Avatar, Botao, Cabecalho, Campo, useAcao, useAviso } from "../components/ui.jsx";
 import { CampoSenha } from "./Login.jsx";
+import { MeusDependentes } from "../components/Dependentes.jsx";
 
 export default function Perfil() {
   const { usuario, perfil, privados, vinculo, condo, recarregarConta } = useApp();
@@ -66,6 +67,7 @@ export default function Perfil() {
           <p className="sub">Seus dados são tratados conforme a LGPD. Para excluir sua conta, peça à gestão do condomínio.</p>
         </div>
       </div>
+      {condo && vinculo?.status === "ativo" && <MeusDependentes />}
     </div>
   );
 }

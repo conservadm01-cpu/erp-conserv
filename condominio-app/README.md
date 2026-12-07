@@ -507,6 +507,27 @@ Testes da sincronização (sem rede, Google simulado): `deno test --allow-env su
 
 Instalação em um projeto já existente: rode `supabase/migracoes/2026-12-minha-pasta.sql` e depois `supabase/migracoes/2026-12-minha-agenda.sql` no SQL Editor (já está no `schema.sql` para instalações novas).
 
+## 6.11 Dependentes, fotos e reconhecimento facial
+
+No **Meu perfil**, o morador cadastra os **dependentes**: cônjuge, filhos, pais, funcionária da casa etc. Para cada um informa nome, parentesco, nascimento (a idade é calculada), documento, telefone, se mora na unidade, se **a portaria pode liberar a entrada sem avisar** e **observações importantes** (alergia, necessidade especial, horário da funcionária, quem pode buscar a criança).
+
+**Foto e reconhecimento facial (opcionais):**
+
+- O morador pode cadastrar a própria foto ("Você na portaria") e a de cada dependente, tirada na hora pela câmera do celular. A foto é reduzida para 800 px.
+- O **reconhecimento facial** é uma autorização à parte, com caixa própria e data registrada. Rosto é dado biométrico sensível (LGPD, art. 11). Para menores, a autorização é dada pelo responsável legal (art. 14). Retirar a autorização é um clique.
+- Situação de cada pessoa: *aguardando cadastro na portaria*, depois *reconhecimento facial ativo*, e *será removido do equipamento* quando a autorização é retirada. Quem é apagado do app já cadastrado no equipamento entra na lista "remover".
+
+**Consulta de moradores** (menu da equipe: gestão, portaria e funcionários):
+
+- *Consulta:* busca por unidade ou nome, com o titular e os dependentes de cada unidade, fotos, quem tem entrada liberada, telefone e observações.
+- *Reconhecimento facial:* fila de quem autorizou. **Baixar foto** já vem com o nome do arquivo `UNIDADE - Nome.jpg`; depois **Já cadastrei**. Quem retirou a autorização ou saiu do app aparece em **Já removi**.
+
+Hoje o cadastro no equipamento é feito pela portaria, com a foto baixada. A integração automática depende da marca do leitor facial do condomínio (Control iD, Intelbras, Hikvision…): cada uma tem a sua API, e dá para acrescentar uma Edge Function que envia e remove as pessoas sozinha.
+
+**Privacidade:** dependentes, identificação e fotos ficam visíveis só para o titular e para a equipe do condomínio. Os vizinhos não veem. As fotos ficam no bucket privado `rostos` e abrem com link assinado de 5 minutos; a equipe só abre fotos de pessoas do próprio condomínio. Só a equipe muda a situação do cadastro facial (função `marcar_facial`); o morador não consegue marcar como cadastrado.
+
+Instalação em um projeto já existente: rode `supabase/migracoes/2026-12-dependentes.sql`.
+
 ## 7. Estrutura
 
 ```

@@ -133,7 +133,7 @@ export function traduzirErro(e) {
 }
 
 export const iniciais = (nome = "?") =>
-  nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
+  nome.replace(/\([^)]*\)/g, " ").split(/\s+/).map((p) => p.replace(/^[^\p{L}\p{N}]+/u, "")).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("") || "?";
 
 // ---------------- Plataforma (venda do app) ----------------
 export const fmtMoeda = (v) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(v) || 0);

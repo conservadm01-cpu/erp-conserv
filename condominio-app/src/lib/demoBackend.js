@@ -7,7 +7,7 @@ import { armazenamento } from "./armazenamento.js";
 import { MODELOS_ROTINA, ocorreEm, somarDias } from "./rotinas.js";
 import { dataISO } from "./util.js";
 
-const CHAVE = "condominio-facil-demo-v5";
+const CHAVE = "condominio-facil-demo-v6";
 const uid = () => crypto.randomUUID();
 const agora = () => new Date().toISOString();
 const emDias = (d, h = 0, m = 0) => {
@@ -237,12 +237,24 @@ function semear() {
           c("luz", "Enel", 198.12, -36, -37),
         ];
       })(),
+      dependentes: [
+        { id: uid(), condominio_id: C, user_id: U.morador, nome: "Juliana Lima", parentesco: "conjuge", nascimento: "1990-04-12", documento: "RG 34.567.890-1", telefone: "5511988887777", mora_no_imovel: true, acesso_livre: true, observacoes: null, foto_url: "./demo-rosto-juliana.svg", facial_autorizado: true, facial_autorizado_em: emDias(-100), facial_status: "cadastrado", criado_em: emDias(-120) },
+        { id: uid(), condominio_id: C, user_id: U.morador, nome: "Pedro Lima", parentesco: "filho", nascimento: "2018-09-03", documento: null, telefone: null, mora_no_imovel: true, acesso_livre: true, observacoes: "Alergia a amendoim. Só sai do condomínio acompanhado.", foto_url: "./demo-rosto-pedro.svg", facial_autorizado: true, facial_autorizado_em: emDias(-2), facial_status: "pendente", criado_em: emDias(-120) },
+        { id: uid(), condominio_id: C, user_id: U.morador, nome: "Marlene (diarista)", parentesco: "empregado", nascimento: null, documento: "RG 12.345.678-9", telefone: "5511977776666", mora_no_imovel: false, acesso_livre: true, observacoes: "Terças e sextas, das 8h às 16h.", criado_em: emDias(-60) },
+        { id: uid(), condominio_id: C, user_id: U.moradora2, nome: "Lucas Mendes", parentesco: "filho", nascimento: "2009-01-20", documento: null, telefone: null, mora_no_imovel: true, acesso_livre: true, observacoes: null, criado_em: emDias(-90) },
+      ],
+      identificacao_titular: [
+        { id: uid(), condominio_id: C, user_id: U.morador, foto_url: "./demo-rosto-bruno.svg", facial_autorizado: true, facial_autorizado_em: emDias(-100), facial_status: "cadastrado", atualizado_em: emDias(-100) },
+      ],
+      facial_remocoes: [
+        { id: uid(), condominio_id: C, nome: "Rafael Costa (ex-morador)", unidade: "B-101", criado_em: emDias(-1), resolvido_em: null },
+      ],
       meus_compromissos: [
-        { id: uid(), user_id: U.morador, titulo: "Técnico da internet", inicio: emDias(2, 9), fim: emDias(2, 11), dia_todo: false, local: "Apto 101", observacoes: "Protocolo 88123. Deixar liberado na portaria.", lembrete_min: 60, origem: "app", google_event_id: null, pendente_google: true, atualizado_em: emDias(-1), criado_em: emDias(-1) },
+        { id: uid(), user_id: U.morador, titulo: "Técnico da internet", inicio: emDias(2, 9), fim: emDias(2, 11), dia_todo: false, local: "Apto A-202", observacoes: "Protocolo 88123. Deixar liberado na portaria.", lembrete_min: 60, origem: "app", google_event_id: null, pendente_google: true, atualizado_em: emDias(-1), criado_em: emDias(-1) },
         { id: uid(), user_id: U.morador, titulo: "Revisão do aquecedor a gás", inicio: emDias(6, 14), fim: emDias(6, 15), dia_todo: false, local: null, observacoes: null, lembrete_min: 1440, origem: "app", google_event_id: null, pendente_google: true, atualizado_em: emDias(-1), criado_em: emDias(-1) },
       ],
       meus_documentos: [
-        { id: uid(), user_id: U.morador, titulo: "Planta do apartamento 101", categoria: "planta", arquivo_url: "./demo-planta.svg", validade: null, observacoes: "Planta baixa entregue pela construtora (62 m²).", criado_em: emDias(-90) },
+        { id: uid(), user_id: U.morador, titulo: "Planta do apartamento A-202", categoria: "planta", arquivo_url: "./demo-planta.svg", validade: null, observacoes: "Planta baixa entregue pela construtora (62 m²).", criado_em: emDias(-90) },
         { id: uid(), user_id: U.morador, titulo: "Contrato de compra e venda", categoria: "contrato", arquivo_url: null, validade: null, observacoes: "Original guardado na gaveta do escritório.", criado_em: emDias(-90) },
         { id: uid(), user_id: U.morador, titulo: "Garantia da geladeira", categoria: "garantia", arquivo_url: null, validade: (() => { const x = new Date(); x.setDate(x.getDate() + 20); return dataISO(x); })(), observacoes: "Nota fiscal nº 4521, loja do centro.", criado_em: emDias(-345) },
         { id: uid(), user_id: U.morador, titulo: "Manual do aquecedor a gás", categoria: "manual", arquivo_url: null, validade: null, observacoes: "Manutenção anual recomendada.", criado_em: emDias(-60) },
@@ -389,6 +401,18 @@ export function criarBackendDemo() {
     throw new Error(msg);
   };
   const tab = (n) => (db.t[n] ||= []);
+  // Mesmas regras do gatilho facial_acompanha_autorizacao.
+  function regraFacial(novo, antigo) {
+    const antes = antigo?.facial_status || "nao";
+    novo.facial_status = antes;
+    if (novo.facial_autorizado && novo.foto_url) {
+      if (!antigo?.facial_autorizado) novo.facial_autorizado_em = agora();
+      if (["nao", "remover"].includes(antes) || (antigo && antigo.foto_url !== novo.foto_url)) novo.facial_status = "pendente";
+    } else {
+      Object.assign(novo, { facial_autorizado: false, facial_autorizado_em: null, facial_status: ["cadastrado", "remover"].includes(antes) ? "remover" : "nao" });
+    }
+    return novo;
+  }
   const membroAtivo = (c, u = eu()) => tab("membros").find((m) => m.condominio_id === c && m.user_id === u && m.status === "ativo");
   const sobrepoe = (a1, a2, b1, b2) => new Date(a1) < new Date(b2) && new Date(b1) < new Date(a2);
   const espera = () => new Promise((r) => setTimeout(r, 60));
@@ -413,6 +437,7 @@ export function criarBackendDemo() {
   }
 
   function antesDeInserir(tabela, l) {
+    if (["dependentes", "identificacao_titular"].includes(tabela)) regraFacial(l, null);
     if (tabela === "reservas") {
       const a = tab("areas").find((x) => x.id === l.area_id);
       if (!a) erro("Espaço inválido.");
@@ -462,6 +487,8 @@ export function criarBackendDemo() {
     documentos: () => ({ criado_por: eu(), publico: false }),
     jogo_partidas: () => ({ user_id: eu() }),
     minhas_contas: () => ({ user_id: eu(), recorrente: true, pendente_google: true, google_event_id: null }),
+    dependentes: () => ({ user_id: eu(), mora_no_imovel: true, acesso_livre: true, foto_url: null, facial_autorizado: false }),
+    identificacao_titular: () => ({ user_id: eu(), foto_url: null, facial_autorizado: false, atualizado_em: agora() }),
     meus_compromissos: () => ({ user_id: eu(), origem: "app", pendente_google: true, google_event_id: null, dia_todo: false, lembrete_min: 60, atualizado_em: agora() }),
     meus_documentos: () => ({ user_id: eu() }),
     colaboradores: () => ({ ativo: true, vinculo: "proprio", dias_semana: [1, 2, 3, 4, 5] }),
@@ -502,6 +529,14 @@ export function criarBackendDemo() {
   const inicioMes = () => { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d.toISOString(); };
 
   const rpcs = {
+    marcar_facial({ p_tipo, p_id, p_status }) {
+      const t = p_tipo === "dependente" ? "dependentes" : "identificacao_titular";
+      const l = tab(t).find((x) => x.id === p_id) || erro("Não encontrado.");
+      if (!["sindico", "subsindico", "administradora", "porteiro", "funcionario"].includes(membroAtivo(l.condominio_id)?.papel)) erro("Sem permissão.");
+      const ok = (l.facial_status === "pendente" && p_status === "cadastrado") || (l.facial_status === "remover" && p_status === "nao") || (l.facial_status === "cadastrado" && p_status === "pendente");
+      if (!ok) erro("Mudança de situação não permitida.");
+      l.facial_status = p_status; salvar(t);
+    },
     situacao_condominio({ p_condominio }) {
       const a = assinatura(p_condominio); const p = plano(p_condominio);
       return {
@@ -777,6 +812,8 @@ export function criarBackendDemo() {
       let r = filtrar(tab(tabela), where).map((x) => ({ ...x }));
       // Imita o RLS onde a tela depende dele.
       const gestorDe = (c) => ["sindico", "subsindico", "administradora"].includes(membroAtivo(c)?.papel);
+      if (tabela === "facial_remocoes") r = r.filter((x) => ["sindico", "subsindico", "administradora", "porteiro", "funcionario"].includes(membroAtivo(x.condominio_id)?.papel));
+      if (["dependentes", "identificacao_titular"].includes(tabela)) r = r.filter((x) => x.user_id === eu() || ["sindico", "subsindico", "administradora", "porteiro", "funcionario"].includes(membroAtivo(x.condominio_id)?.papel));
       if (["minhas_contas", "meus_documentos", "meus_compromissos"].includes(tabela)) r = r.filter((x) => x.user_id === eu());
       if (tabela === "jogo_partidas") r = r.filter((x) => membroAtivo(x.condominio_id));
       if (tabela === "documentos") r = r.filter((d) => d.publico || gestorDe(d.condominio_id));
@@ -813,6 +850,7 @@ export function criarBackendDemo() {
       }
       if (tabela === "membros" && l.user_id === eu() && (("papel" in patch && patch.papel !== l.papel) || ("status" in patch && patch.status !== l.status)))
         erro("Você não pode alterar o seu próprio papel ou status.");
+      if (["dependentes", "identificacao_titular"].includes(tabela)) { const { facial_status: _ignorado, ...resto } = patch; patch = regraFacial({ ...l, ...resto }, l); }
       Object.assign(l, patch, tabela === "ocorrencias" ? { atualizado_em: agora() } : {});
       if (["minhas_contas", "meus_compromissos"].includes(tabela)) Object.assign(l, { pendente_google: true }, tabela === "meus_compromissos" ? { atualizado_em: agora() } : {});
       salvar(tabela);
@@ -824,6 +862,11 @@ export function criarBackendDemo() {
       if (tabela === "administradora_membros" && alvo) {
         const meu = papelAdm(alvo.administradora_id);
         if (!((meu === "dono" && alvo.user_id !== eu()) || (alvo.user_id === eu() && alvo.papel !== "dono"))) erro("Você não tem permissão para isso.");
+      }
+      if (alvo && tabela === "dependentes" && ["cadastrado", "remover"].includes(alvo.facial_status)) {
+        const m = tab("membros").find((x) => x.condominio_id === alvo.condominio_id && x.user_id === alvo.user_id);
+        tab("facial_remocoes").push({ id: uid(), condominio_id: alvo.condominio_id, nome: alvo.nome, unidade: [m?.bloco, m?.unidade].filter(Boolean).join("-") || null, criado_em: agora(), resolvido_em: null });
+        salvar("facial_remocoes");
       }
       db.t[tabela] = tab(tabela).filter((x) => x[chave] !== id);
       if (alvo && tabela === "rotinas") db.t.tarefa_execucoes = tab("tarefa_execucoes").filter((e) => e.rotina_id !== alvo.id);

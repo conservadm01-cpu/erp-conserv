@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" font-family="Arial, sans-serif">
   <rect width="640" height="440" fill="#f8fafc"/>
-  <text x="320" y="30" text-anchor="middle" font-size="18" font-weight="bold" fill="#0f172a">Apartamento 101 — Planta baixa (exemplo) · 62 m²</text>
+  <text x="320" y="30" text-anchor="middle" font-size="18" font-weight="bold" fill="#0f172a">Apartamento A-202 — Planta baixa (exemplo) · 62 m²</text>
   <g fill="none" stroke="#1e293b" stroke-width="6">
     <rect x="40" y="50" width="560" height="360"/>
     <line x1="300" y1="50" x2="300" y2="250"/>

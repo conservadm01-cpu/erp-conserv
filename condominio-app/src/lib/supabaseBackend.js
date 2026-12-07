@@ -88,22 +88,24 @@ export function criarBackendSupabase(url, chave) {
       ok(await sb.storage.from("arquivos").upload(caminho, arquivo, { contentType: arquivo.type }));
       return sb.storage.from("arquivos").getPublicUrl(caminho).data.publicUrl;
     },
-    // Arquivos pessoais (Minha pasta): bucket privado, guardado como "privado:<caminho>".
-    async enviarArquivoPrivado(arquivo, userId) {
-      const ext = (arquivo.name.split(".").pop() || "bin").toLowerCase();
+    // Arquivos privados: "privado" (Minha pasta) e "rostos" (fotos de identificação).
+    // Guardados como "<bucket>:<caminho>"; abertos com link assinado de 5 minutos.
+    async enviarArquivoPrivado(arquivo, userId, bucket = "privado") {
+      const ext = (arquivo.name?.split(".").pop() || "bin").toLowerCase();
       const caminho = `${userId}/${crypto.randomUUID()}.${ext}`;
-      ok(await sb.storage.from("privado").upload(caminho, arquivo, { contentType: arquivo.type }));
-      return `privado:${caminho}`;
+      ok(await sb.storage.from(bucket).upload(caminho, arquivo, { contentType: arquivo.type }));
+      return `${bucket}:${caminho}`;
     },
-    // Endereço para abrir um arquivo: os privados ganham um link assinado de 5 minutos.
     async urlArquivo(ref) {
-      if (!ref || !ref.startsWith("privado:")) return ref;
-      const { data, error } = await sb.storage.from("privado").createSignedUrl(ref.slice(8), 300);
+      const m = ref?.match(/^(privado|rostos):(.+)$/);
+      if (!m) return ref;
+      const { data, error } = await sb.storage.from(m[1]).createSignedUrl(m[2], 300);
       if (error) throw error;
       return data.signedUrl;
     },
     async apagarArquivoPrivado(ref) {
-      if (ref?.startsWith("privado:")) await sb.storage.from("privado").remove([ref.slice(8)]);
+      const m = ref?.match(/^(privado|rostos):(.+)$/);
+      if (m) await sb.storage.from(m[1]).remove([m[2]]);
     },
     // Avisa quando a tabela muda (o RLS garante que só chegam linhas visíveis).
     ouvir(tabela, condominioId, cb) {
