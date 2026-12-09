@@ -140,7 +140,7 @@ try {
   await carol.getByLabel("Nome fantasia").fill("Marca Filha");
   await carol.getByRole("button", { name: "Cadastrar" }).click();
   await carol.waitForURL(`${ctrlUrl}/empresa`);
-  await carol.getByText("SEM ACESSO").waitFor();
+  await carol.getByText("Sem acesso", { exact: true }).waitFor();
   ok(true, "empresa filha criada sem acesso automático da controladora");
   await shot(carol, "controladora-empresas");
   const childId = sql(`select id from organizations where legal_name='Marca Filha Ltda' and cnpj='${cnpj(3)}'`);
@@ -150,7 +150,7 @@ try {
   await carol.getByText("Acesso concedido à controladora.").waitFor();
   await shot(carol, "concessao-controladora");
   await carol.goto(`${ctrlUrl}/empresa`);
-  await carol.getByText("LEITURA", { exact: true }).waitFor();
+  await carol.getByText("Leitura", { exact: true }).waitFor();
   ok(true, "controladora passa a ver a empresa com acesso de leitura");
 
   // 5. Backoffice: aprovação de preço e ativação do contrato anual

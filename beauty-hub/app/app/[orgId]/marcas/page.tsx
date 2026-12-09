@@ -94,16 +94,19 @@ export default function BrandsPage() {
       {brands === null ? <Loading /> : brands.length === 0 ? <div className="card"><Empty>Nenhuma marca cadastrada.</Empty></div> : (
         <div className="grid cols-3">
           {brands.map((b) => (
-            <article key={b.id} className="card brandcard" style={{ borderTopColor: b.primary_color ?? undefined }}>
+            <article key={b.id} className="card brandcard">
+              <div className="brandband" style={{ background: `linear-gradient(120deg, ${b.primary_color || "#22324a"}, ${b.secondary_color || b.primary_color || "#22324a"})` }}>
+                <span style={{ textShadow: "0 1px 2px rgba(0,0,0,.35)" }}>{b.name}</span>
+              </div>
+              <div className="brandbody">
               <div className="row" style={{ justifyContent: "space-between" }}>
-                <strong>{b.name}</strong>
+                <span className="muted small mono">{b.slug}</span>
                 <StatusBadge status={b.status} />
               </div>
-              <div className="muted small mono">{b.slug}</div>
               {b.description && <p className="muted small">{b.description}</p>}
               <div className="row small" style={{ margin: "8px 0" }}>
-                <span className="swatch" style={{ background: b.primary_color ?? "#fff" }} title={b.primary_color ?? ""} />
-                <span className="swatch" style={{ background: b.secondary_color ?? "#fff" }} title={b.secondary_color ?? ""} />
+                <span className="swatch" style={{ background: b.primary_color ?? "transparent" }} title={b.primary_color ?? ""} />
+                <span className="swatch" style={{ background: b.secondary_color ?? "transparent" }} title={b.secondary_color ?? ""} />
                 <span className="pill">{SALES_MODEL_LABEL[b.default_sales_model]}</span>
               </div>
               {canUpdate && (
@@ -115,6 +118,7 @@ export default function BrandsPage() {
                     website_url: b.website_url ?? "", default_sales_model: b.default_sales_model, status: b.status } });
                 }}>Editar</button>
               )}
+              </div>
             </article>
           ))}
         </div>

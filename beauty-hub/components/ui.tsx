@@ -35,7 +35,7 @@ export function Field({ label, hint, children, full }: { label: string; hint?: R
 
 export function StatusBadge({ status }: { status: RecordStatus }) {
   const cls = status === "active" ? "ok" : status === "pending" ? "warn" : status === "blocked" ? "err" : "neutral";
-  return <span className={`status ${cls}`}>{STATUS_LABEL[status].toUpperCase()}</span>;
+  return <span className={`status ${cls}`}>{STATUS_LABEL[status]}</span>;
 }
 
 export function Modal({ title, onClose, children, actions }: { title: string; onClose: () => void; children: ReactNode; actions?: ReactNode }) {

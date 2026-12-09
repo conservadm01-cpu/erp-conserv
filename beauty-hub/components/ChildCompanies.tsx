@@ -45,8 +45,8 @@ export function ChildCompanies({ controllerId, canCreate }: { controllerId: stri
               <td className="mono">{formatCnpj(c.cnpj)}</td>
               <td>{c.brand_count ?? "—"}</td>
               <td>{c.access_level
-                ? <span className="status ok">{c.access_level === "manage" ? "GESTÃO" : "LEITURA"}{c.access_valid_until ? ` ATÉ ${date(c.access_valid_until)}` : ""}</span>
-                : <span className="status neutral">SEM ACESSO</span>}</td>
+                ? <span className="status ok">{c.access_level === "manage" ? "Gestão" : "Leitura"}{c.access_valid_until ? ` até ${date(c.access_valid_until)}` : ""}</span>
+                : <span className="status neutral">Sem acesso</span>}</td>
               <td><StatusBadge status={c.status} /></td>
               <td style={{ textAlign: "right" }}>{c.access_level && <Link className="btn small ghost" href={`/app/${c.organization_id}`}>Abrir</Link>}</td>
             </tr>

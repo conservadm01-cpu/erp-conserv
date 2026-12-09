@@ -125,9 +125,9 @@ export default function LicensePage() {
             <p className="muted small">{m.description}</p>
             <div className="row small">
               {m.has_access
-                ? <span className="status ok">{m.is_core ? "BASE DO SISTEMA" : m.source === "addon" ? "AVULSO" : "NO PACOTE"}</span>
-                : <span className="status neutral">NÃO LICENCIADO</span>}
-              {m.status === "scheduled_cancel" && <span className="status warn">CANCELADO AO FIM DO CONTRATO ({date(m.ends_at)})</span>}
+                ? <span className="status ok">{m.is_core ? "Base do sistema" : m.source === "addon" ? "Avulso" : "No pacote"}</span>
+                : <span className="status neutral">Não licenciado</span>}
+              {m.status === "scheduled_cancel" && <span className="status warn">Cancelado ao fim do contrato ({date(m.ends_at)})</span>}
               <span className="muted">Fase {m.phase}{m.is_released ? "" : " · em desenvolvimento"}</span>
             </div>
             {canManage && own && subActive && !m.is_core && (

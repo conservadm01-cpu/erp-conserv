@@ -123,7 +123,7 @@ export default function ControllerAccessPage() {
                 <td>{g.access_level === "manage" ? "Gestão" : "Leitura"}</td>
                 <td className="small">{g.resources ? g.resources.map((r) => RESOURCE_LABEL[r] ?? r).join(", ") : "Todos"}</td>
                 <td className="small">{g.valid_until ? date(g.valid_until) : "Sem prazo"}</td>
-                <td>{isLive(g) ? <span className="status ok">ATIVA</span> : <span className="status neutral">{g.status === "revoked" ? "REVOGADA" : "EXPIRADA"}</span>}</td>
+                <td>{isLive(g) ? <span className="status ok">Ativa</span> : <span className="status neutral">{g.status === "revoked" ? "Revogada" : "Expirada"}</span>}</td>
                 <td className="small">{dateTime(g.created_at)}</td>
                 <td style={{ textAlign: "right" }}>{canRevoke && g.status === "active" && <button className="btn small danger" onClick={() => revoke(g.id)}>Revogar</button>}</td>
               </tr>

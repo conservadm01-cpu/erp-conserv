@@ -2,7 +2,13 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSupabase } from "@/lib/supabase/client";
+import { BrandMark } from "@/components/icons";
 import { Field, Notice } from "@/components/ui";
+
+const TILES: [string, string, boolean][] = [
+  ["BH01", "Controladoria", true], ["BH02", "Marcas", true], ["BH03", "Produtos", false], ["BH04", "Precificação", false],
+  ["BH07", "Estoque e lotes", false], ["BH09", "Vendas", false], ["BH12", "Agenda", false], ["BH14", "Loja Home Care", false],
+];
 
 function LoginForm() {
   const router = useRouter();
@@ -39,11 +45,21 @@ function LoginForm() {
   }
 
   return (
-    <main className="login">
-      <div className="card">
-        <div className="eyebrow">Plataforma de gestão integrada</div>
-        <div className="logo" style={{ color: "#172337", marginTop: 8 }}>BEAUTY <span>HUB</span></div>
-        <p className="muted">Marcas, controladoras, salões parceiros e Home Care em um só lugar.</p>
+    <div className="auth">
+      <aside className="side">
+        <div className="row" style={{ gap: 10 }}><BrandMark /><span className="logo">BEAUTY <span>HUB</span></span></div>
+        <div>
+          <h2>Marcas, salões e Home Care na mesma operação.</h2>
+          <p>Controladora, empresas de marca e salões parceiros, cada um com sua identidade e seus dados protegidos. Contrate só os módulos que usar.</p>
+        </div>
+        <div className="tiles" aria-hidden="true">
+          {TILES.map(([c, n, on]) => <span key={c} className={on ? "on" : ""}><b>{c}</b>{n}</span>)}
+        </div>
+      </aside>
+      <main className="form-pane">
+      <div className="login">
+        <h1>{mode === "login" ? "Entrar" : "Criar conta"}</h1>
+        <p className="muted">{mode === "login" ? "Use o e-mail cadastrado na sua empresa." : "Teste gratuito de 7 dias depois de cadastrar a empresa."}</p>
         <div className="tabs">
           <button type="button" className={mode === "login" ? "active" : ""} onClick={() => setMode("login")}>Entrar</button>
           <button type="button" className={mode === "signup" ? "active" : ""} onClick={() => setMode("signup")}>Criar conta</button>
@@ -56,7 +72,7 @@ function LoginForm() {
           <Field label="Senha">
             <input className="field" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} required />
           </Field>
-          <button className="btn" style={{ width: "100%", marginTop: 8 }} disabled={busy}>
+          <button className="btn" style={{ width: "100%", marginTop: 14 }} disabled={busy}>
             {busy ? "Aguarde…" : mode === "login" ? "Entrar no Beauty Hub" : "Criar conta"}
           </button>
         </form>
@@ -66,7 +82,8 @@ function LoginForm() {
           <p className="muted small">Após criar a conta, cadastre sua empresa e inicie o teste gratuito de 7 dias. Recebeu um convite? Crie a conta com o mesmo e-mail convidado.</p>
         )}
       </div>
-    </main>
+      </main>
+    </div>
   );
 }
 
