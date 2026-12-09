@@ -1,0 +1,7 @@
+-- Seed do ambiente LOCAL (npx supabase start / db reset).
+-- O catálogo de módulos e pacotes já é criado pelas migrations.
+-- Usuários são criados pela tela /login (confirmação de e-mail desativada no ambiente local).
+--
+-- Para liberar o backoffice a um usuário local, depois de criar a conta:
+--   insert into public.platform_admins(user_id, display_name)
+--   select id, 'Admin local' from auth.users where email = 'seu@email.com';
